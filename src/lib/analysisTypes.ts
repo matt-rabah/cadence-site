@@ -4,6 +4,14 @@ export type AnalysisWarning = {
   severity: "info" | "warning" | "error";
 };
 
+export type FileMetadata = {
+  file_name: string;
+  file_type: string | null;
+  file_size_bytes: number | null;
+  file_size_mb: number | null;
+  source: string | null;
+};
+
 export type ChordBar = {
   bar: number;
   start_time_seconds: number | null;
@@ -22,6 +30,7 @@ export type ChordSection = {
 export type AnalysisChordDraft = {
   version: "0.1";
   summary: string;
+  file_metadata: FileMetadata;
   detected_key: string | null;
   likely_capo: string | null;
   likely_tuning: string | null;

@@ -6,6 +6,14 @@ type ProcessJobRequest = {
   jobId?: string;
 };
 
+function bytesToMegabytes(bytes: number | null) {
+  if (bytes === null) {
+    return null;
+  }
+
+  return Number((bytes / 1024 / 1024).toFixed(2));
+}
+
 export async function POST(request: NextRequest) {
   let requestedJobId = "";
 
@@ -47,6 +55,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const { data: uploadRecord, error: uploadFetchError } = await supabase
+    .from("audio_uploads")
+    .select("file_name, file_type, file_size_bytes, source")
+    .eq("id", job.audio_upload_id)
+    .single();
+
+  if (uploadFetchError || !uploadRecord) {
+    return NextResponse.json(
+      {
+        ok: false,
+        message:
+          uploadFetchError?.message ??
+          "Could not find the audio upload connected to this job.",
+      },
+      { status: 500 },
+    );
+  }
+
   const { error: processingError } = await supabase
     .from("analysis_jobs")
     .update({ status: "processing" })
@@ -65,7 +91,14 @@ export async function POST(request: NextRequest) {
   const placeholderChordDraft: AnalysisChordDraft = {
     version: "0.1",
     summary:
-      "Placeholder analysis result. Real chord interpretation has not been implemented yet.",
+      "Placeholder analysis result. File metadata has been read from the uploaded audio record. Real chord interpretation has not been implemented yet.",
+    file_metadata: {
+      file_name: uploadRecord.file_name,
+      file_type: uploadRecord.file_type,
+      file_size_bytes: uploadRecord.file_size_bytes,
+      file_size_mb: bytesToMegabytes(uploadRecord.file_size_bytes),
+      source: uploadRecord.source,
+    },
     detected_key: null,
     likely_capo: null,
     likely_tuning: null,
