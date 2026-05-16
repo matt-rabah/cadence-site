@@ -1,14 +1,19 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { ChangeEvent, FormEvent, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 export default function Home() {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
+  const [selectedFileName, setSelectedFileName] = useState("");
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "duplicate" | "error"
   >("idle");
+
+  const hasSelectedFile = Boolean(selectedFileName);
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +52,21 @@ export default function Home() {
     }
 
     setStatus("error");
+  }
+
+  function handleChooseAudioClick() {
+    fileInputRef.current?.click();
+  }
+
+  function handleAudioFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) {
+      setSelectedFileName("");
+      return;
+    }
+
+    setSelectedFileName(file.name);
   }
 
   return (
@@ -99,35 +119,62 @@ export default function Home() {
                 </div>
 
                 <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-bold text-[#F4F5F7]/55 sm:text-xs">
-                  No file
+                  {hasSelectedFile ? "File selected" : "No file"}
                 </span>
               </div>
 
               <div className="rounded-[20px] border border-dashed border-white/15 bg-white/[0.025] p-5 text-center sm:rounded-[22px] sm:p-6">
                 <p className="text-sm font-semibold leading-snug text-[#F4F5F7]/85">
-                  <span className="hidden sm:inline">Drop</span>
-                  <span className="sm:hidden">Tap to select</span> a song, stem,
-                  rehearsal clip, or reference recording.
+                  {hasSelectedFile ? (
+                    <>
+                      Selected audio file:
+                      <span className="mt-1 block break-all text-[#38C172]">
+                        {selectedFileName}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="hidden sm:inline">Drop</span>
+                      <span className="sm:hidden">Tap to select</span> a song,
+                      stem, rehearsal clip, or reference recording.
+                    </>
+                  )}
                 </p>
 
                 <p className="mt-2 text-sm leading-relaxed text-[#F4F5F7]/45">
-                  Cadence analyzes setup assumptions first, then helps turn the
-                  result into a playable chart draft.
+                  {hasSelectedFile
+                    ? "This demo shell is ready for the next step: storing the file and creating an analysis job."
+                    : "Cadence analyzes setup assumptions first, then helps turn the result into a playable chart draft."}
                 </p>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.ogg"
+                  onChange={handleAudioFileChange}
+                  className="hidden"
+                />
 
                 <button
                   type="button"
-                  className="mt-5 w-full rounded-full border border-[#38C172]/35 bg-[#38C172]/10 px-4 py-2 text-sm font-bold text-[#38C172] sm:w-auto"
+                  onClick={handleChooseAudioClick}
+                  className="mt-5 w-full rounded-full border border-[#38C172]/35 bg-[#38C172]/10 px-4 py-2 text-sm font-bold text-[#38C172] transition hover:bg-[#38C172]/15 sm:w-auto"
                 >
-                  Choose audio
+                  {hasSelectedFile ? "Choose another file" : "Choose audio"}
                 </button>
               </div>
 
               <div className="mt-4 space-y-2.5 sm:mt-5 sm:space-y-3">
                 {[
-                  ["Setup detection", "Waiting for audio"],
-                  ["Shape family", "Not analyzed yet"],
-                  ["Confidence", "Pending"],
+                  [
+                    "Setup detection",
+                    hasSelectedFile ? "Ready to inspect" : "Waiting for audio",
+                  ],
+                  [
+                    "Shape family",
+                    hasSelectedFile ? "Pending analysis" : "Not analyzed yet",
+                  ],
+                  ["Confidence", hasSelectedFile ? "Ready" : "Pending"],
                   ["Output", "Playable chart draft"],
                 ].map(([label, value]) => (
                   <div
