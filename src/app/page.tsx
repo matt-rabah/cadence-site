@@ -4,7 +4,7 @@ export default function Home() {
       <section className="flex min-h-screen items-center justify-center px-6 py-20">
         <div className="w-full max-w-2xl rounded-[28px] border border-white/10 bg-[#14181D]/75 p-10 shadow-[0_40px_120px_rgba(0,0,0,0.45)] backdrop-blur-xl">
           <p className="mb-4 text-xs font-bold uppercase tracking-[0.16em] text-[#38C172]">
-            Playable interpretation
+            Playable interpretation engine
           </p>
 
           <h1 className="mb-5 text-6xl font-semibold tracking-[-0.06em] text-[#F4F5F7]">
