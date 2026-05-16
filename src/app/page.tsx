@@ -185,9 +185,32 @@ const tuningOptions = [
   "Standard",
   "Half-step down",
   "Whole-step down",
+  "One and a half steps down",
+  "Two steps down",
   "Drop D",
-  "Open G",
+  "Drop Db / C#",
+  "Drop C",
+  "Drop B",
+  "Drop Bb / A#",
+  "Drop A",
+  "DADGAD",
+  "Double Drop D",
   "Open D",
+  "Open E",
+  "Open G",
+  "Open A",
+  "Open C",
+  "Open C6",
+  "Nashville tuning",
+  "All fourths",
+  "Major thirds",
+  "Baritone standard",
+  "Baritone drop A",
+  "7-string standard",
+  "7-string drop A",
+  "7-string drop G#",
+  "8-string standard",
+  "8-string drop E",
 ];
 
 function formatDuration(seconds: number | null | undefined) {
@@ -519,8 +542,7 @@ export default function Home() {
     keyInterpretation?.sounding_key ??
     analysisFeatures?.estimated_key ??
     "Not implemented";
-  const playedShapeKey =
-    keyInterpretation?.played_shape_key ?? "Not derived";
+  const playedShapeKey = keyInterpretation?.played_shape_key ?? "Not derived";
 
   const beatCount = Array.isArray(analysisFeatures?.beats)
     ? `${analysisFeatures.beats.length} detected`
@@ -985,7 +1007,9 @@ export default function Home() {
 
                         <select
                           value={knownTuning}
-                          onChange={(event) => setKnownTuning(event.target.value)}
+                          onChange={(event) =>
+                            setKnownTuning(event.target.value)
+                          }
                           disabled={analysisStatus === "processing"}
                           className="w-full rounded-2xl border border-white/10 bg-[#0A0C10]/60 px-4 py-3 text-sm font-semibold text-[#F4F5F7] outline-none focus:border-[#38C172]/60 disabled:cursor-not-allowed disabled:opacity-60"
                         >
