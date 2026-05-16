@@ -1,4 +1,45 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+import { supabase } from "@/lib/supabase";
+
 export default function Home() {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "success" | "duplicate" | "error"
+  >("idle");
+
+  async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      setStatus("error");
+      return;
+    }
+
+    setStatus("loading");
+
+    const { error } = await supabase.from("waitlist").insert({
+      email: normalizedEmail,
+      source: "homepage",
+    });
+
+    if (!error) {
+      setStatus("success");
+      setEmail("");
+      return;
+    }
+
+    if (error.code === "23505") {
+      setStatus("duplicate");
+      return;
+    }
+
+    setStatus("error");
+  }
+
   return (
     <main className="min-h-screen bg-cadence text-[#F4F5F7] antialiased">
       <section className="flex min-h-screen items-center px-6 py-16">
@@ -147,20 +188,57 @@ export default function Home() {
             interpretation, setup confirmation, and exportable chord drafts.
           </p>
 
-          <form className="mx-auto mt-8 flex max-w-xl flex-col gap-3 sm:flex-row">
+          <form
+            onSubmit={handleWaitlistSubmit}
+            className="mx-auto mt-8 flex max-w-xl flex-col gap-3 sm:flex-row"
+          >
+            <label htmlFor="waitlist-email" className="sr-only">
+              Email address
+            </label>
+
             <input
+              id="waitlist-email"
               type="email"
+              value={email}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                if (status !== "idle") {
+                  setStatus("idle");
+                }
+              }}
               placeholder="Email address"
+              required
               className="min-h-12 flex-1 rounded-full border border-white/10 bg-white/5 px-5 text-sm text-[#F4F5F7] outline-none placeholder:text-[#F4F5F7]/35 focus:border-[#38C172]/60"
             />
 
             <button
               type="submit"
-              className="min-h-12 rounded-full bg-[#38C172] px-6 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184]"
+              disabled={status === "loading"}
+              className="min-h-12 rounded-full bg-[#38C172] px-6 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Request access
+              {status === "loading" ? "Submitting..." : "Request access"}
             </button>
           </form>
+
+          <div className="mt-4 min-h-6 text-sm font-medium">
+            {status === "success" && (
+              <p className="text-[#38C172]">
+                You’re on the list. I’ll share updates as Cadence develops.
+              </p>
+            )}
+
+            {status === "duplicate" && (
+              <p className="text-[#F4F5F7]/65">
+                That email is already on the waitlist.
+              </p>
+            )}
+
+            {status === "error" && (
+              <p className="text-[#B9782A]">
+                Something went wrong. Check the email address and try again.
+              </p>
+            )}
+          </div>
         </div>
       </section>
     </main>
