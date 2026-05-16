@@ -189,6 +189,18 @@ function formatSection(section: SectionMarker | null | undefined) {
   return `${section.name} · bars ${section.start_bar}–${section.end_bar}`;
 }
 
+function formatChordTime(seconds: number | null | undefined) {
+  if (typeof seconds !== "number" || Number.isNaN(seconds)) {
+    return "–";
+  }
+
+  const wholeSeconds = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(wholeSeconds / 60);
+  const remainingSeconds = wholeSeconds % 60;
+
+  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -218,6 +230,7 @@ export default function Home() {
   const firstGeneratedSection = analysisFeatures?.sections?.[0];
 
   const chordBars = firstChordSection?.bars ?? [];
+  const chartPreviewBars = chordBars.slice(0, 16);
 
   const draftChords =
     chordBars
@@ -677,6 +690,43 @@ export default function Home() {
                         </div>
                       ))}
                     </div>
+
+                    {chartPreviewBars.length > 0 && (
+                      <div className="mt-5 rounded-2xl border border-white/10 bg-[#0A0C10]/35 p-4">
+                        <div className="flex items-center justify-between gap-4">
+                          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#38C172]">
+                            Chart preview
+                          </p>
+
+                          <p className="text-xs font-semibold text-[#F4F5F7]/45">
+                            First {chartPreviewBars.length} bars
+                          </p>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                          {chartPreviewBars.map((bar) => (
+                            <div
+                              key={bar.bar}
+                              className="rounded-xl border border-white/8 bg-white/[0.035] px-3 py-2"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="font-mono text-[11px] text-[#F4F5F7]/40">
+                                  {bar.bar}
+                                </span>
+
+                                <span className="text-sm font-bold text-[#F4F5F7]/90">
+                                  {bar.sounding_chord}
+                                </span>
+                              </div>
+
+                              <p className="mt-1 text-[11px] text-[#F4F5F7]/35">
+                                {formatChordTime(bar.start_time_seconds)}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     {draftNote && (
                       <p className="mt-3 text-xs leading-relaxed text-[#F4F5F7]/45">
