@@ -29,14 +29,15 @@ export async function runAnalysis({
     uploadRecord.file_path,
   );
 
-  const chordDraft = buildPlaceholderChordDraft({
-    uploadRecord,
-    audioMetadata,
-  });
-
   const analysisFeatures = buildAnalysisFeatures({
     tempoEstimate,
     durationSeconds: audioMetadata.duration_seconds,
+  });
+
+  const chordDraft = buildPlaceholderChordDraft({
+    uploadRecord,
+    audioMetadata,
+    bars: analysisFeatures.bars,
   });
 
   return {

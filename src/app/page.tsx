@@ -217,13 +217,20 @@ export default function Home() {
   const analysisFeatures = analysisResult?.analysis_features;
   const firstGeneratedSection = analysisFeatures?.sections?.[0];
 
+  const chordBars = firstChordSection?.bars ?? [];
+
   const draftChords =
-    firstChordSection?.bars
-      ?.map((bar) => bar.sounding_chord)
+    chordBars
+      .slice(0, 4)
+      .map((bar) => bar.sounding_chord)
       .filter(Boolean)
       .join(" · ") || "Pending";
 
+  const chordBarCount =
+    chordBars.length > 0 ? `${chordBars.length} generated` : "0 generated";
+
   const draftNote =
+    analysisResult?.chord_draft?.warnings?.[1]?.message ??
     analysisResult?.chord_draft?.warnings?.[0]?.message ??
     analysisResult?.chord_draft?.timing_notes?.[0] ??
     "";
@@ -638,6 +645,7 @@ export default function Home() {
                         ["Bars", barCount],
                         ["Sections", sectionCount],
                         ["Section", sectionSummary],
+                        ["Chord bars", chordBarCount],
                         [
                           "Detected key",
                           analysisResult.chord_draft?.detected_key ??
