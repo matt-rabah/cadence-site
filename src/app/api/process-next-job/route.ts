@@ -7,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 type ProcessNextJobRequestBody = {
   jobId?: string;
+  knownCapoFret?: number | string | null;
+  knownTuning?: string | null;
 };
 
 type AnalysisJobRecord = {
@@ -196,6 +198,8 @@ export async function POST(request: NextRequest) {
       fileType: audioUpload.file_type,
       fileSizeBytes: audioUpload.file_size_bytes,
       source: audioUpload.source,
+      knownCapoFret: body.knownCapoFret,
+      knownTuning: body.knownTuning,
     });
 
     const { data: analysisResult, error: resultError } = await supabaseAdmin

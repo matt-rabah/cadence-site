@@ -10,6 +10,20 @@ export type AnalysisFeatureWarning = {
   severity: "info" | "warning" | "error";
 };
 
+export type KnownSetup = {
+  capo_fret: number | null;
+  tuning: string | null;
+  source: "user_provided" | "not_provided";
+};
+
+export type KeyInterpretation = {
+  sounding_key: string | null;
+  played_shape_key: string | null;
+  capo_fret: number | null;
+  tuning: string | null;
+  note: string;
+};
+
 export type FileMetadata = {
   file_name: string;
   file_type: string | null;
@@ -86,6 +100,8 @@ export type AnalysisFeatures = {
   meter: MeterEstimate;
   estimated_key: string | null;
   key_confidence: number | null;
+  known_setup: KnownSetup;
+  key_interpretation: KeyInterpretation;
   harmonic_analysis: HarmonicAnalysis;
   beats: BeatMarker[];
   bars: BarMarker[];

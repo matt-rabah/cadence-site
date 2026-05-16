@@ -1,6 +1,11 @@
 import { analyzeAudioMetadata } from "@/lib/audioAnalyzer";
 import { analyzeHarmonicContentFromBuffer } from "@/lib/harmonicAnalysis";
 import { buildPlaceholderAnalysis } from "@/lib/placeholderAnalysis";
+import {
+  formatCapoLabel,
+  getPlayedShapeKeyFromCapo,
+  normalizeCapoFret,
+} from "@/lib/musicTheory";
 import type {
   AnalysisFeatureWarning,
   AnalysisFeatures,
@@ -8,6 +13,8 @@ import type {
   BarMarker,
   BeatMarker,
   FileMetadata,
+  KnownSetup,
+  KeyInterpretation,
   MeterEstimate,
   SectionMarker,
 } from "@/lib/analysisTypes";
@@ -18,6 +25,8 @@ type AnalysisEngineInput = {
   fileType: string | null;
   fileSizeBytes: number | null;
   source: string | null;
+  knownCapoFret?: number | string | null;
+  knownTuning?: string | null;
 };
 
 function normalizeTempo(rawTempoBpm: number | null) {
@@ -45,6 +54,49 @@ function normalizeTempo(rawTempoBpm: number | null) {
   return {
     tempoBpm: rawTempoBpm,
     tempoNote: "Tempo estimate used as detected.",
+  };
+}
+
+function buildKnownSetup({
+  knownCapoFret,
+  knownTuning,
+}: {
+  knownCapoFret?: number | string | null;
+  knownTuning?: string | null;
+}): KnownSetup {
+  const capoFret = normalizeCapoFret(knownCapoFret);
+  const tuning = knownTuning?.trim() || null;
+
+  return {
+    capo_fret: capoFret,
+    tuning,
+    source: capoFret !== null || tuning !== null ? "user_provided" : "not_provided",
+  };
+}
+
+function buildKeyInterpretation({
+  soundingKey,
+  knownSetup,
+}: {
+  soundingKey: string | null;
+  knownSetup: KnownSetup;
+}): KeyInterpretation {
+  const playedShapeKey = getPlayedShapeKeyFromCapo({
+    soundingKey,
+    capoFret: knownSetup.capo_fret,
+  });
+
+  const note =
+    knownSetup.capo_fret !== null
+      ? "Played-shape key is derived by transposing the sounding key down by the known capo position."
+      : "No capo was provided, so played-shape key has not been derived.";
+
+  return {
+    sounding_key: soundingKey,
+    played_shape_key: playedShapeKey,
+    capo_fret: knownSetup.capo_fret,
+    tuning: knownSetup.tuning,
+    note,
   };
 }
 
@@ -177,11 +229,13 @@ function buildAnalysisFeatures({
   fileMetadata,
   rawTempoBpm,
   tempoConfidence,
+  knownSetup,
 }: {
   fileBuffer: Buffer;
   fileMetadata: FileMetadata;
   rawTempoBpm: number | null;
   tempoConfidence: number | null;
+  knownSetup: KnownSetup;
 }): AnalysisFeatures {
   const normalizedTempo = normalizeTempo(rawTempoBpm);
 
@@ -191,6 +245,11 @@ function buildAnalysisFeatures({
   });
 
   const harmonicAnalysis = analyzeHarmonicContentFromBuffer(fileBuffer);
+
+  const keyInterpretation = buildKeyInterpretation({
+    soundingKey: harmonicAnalysis.estimated_key,
+    knownSetup,
+  });
 
   return {
     version: "0.1",
@@ -205,6 +264,8 @@ function buildAnalysisFeatures({
     meter: timingGrid.meter,
     estimated_key: harmonicAnalysis.estimated_key,
     key_confidence: harmonicAnalysis.key_confidence,
+    known_setup: knownSetup,
+    key_interpretation: keyInterpretation,
     harmonic_analysis: harmonicAnalysis,
     beats: timingGrid.beats,
     bars: timingGrid.bars,
@@ -228,7 +289,14 @@ export async function runAnalysisEngine({
   fileType,
   fileSizeBytes,
   source,
+  knownCapoFret,
+  knownTuning,
 }: AnalysisEngineInput): Promise<AnalysisResultPayload> {
+  const knownSetup = buildKnownSetup({
+    knownCapoFret,
+    knownTuning,
+  });
+
   const audioMetadata = await analyzeAudioMetadata({
     fileBuffer,
     fileName,
@@ -242,6 +310,7 @@ export async function runAnalysisEngine({
     fileMetadata: audioMetadata.file_metadata,
     rawTempoBpm: audioMetadata.raw_tempo_bpm,
     tempoConfidence: audioMetadata.tempo_confidence,
+    knownSetup,
   });
 
   const chordDraft = buildPlaceholderAnalysis({
@@ -253,8 +322,8 @@ export async function runAnalysisEngine({
     summary:
       "Placeholder analysis result. File metadata and early MIR evidence have been read from the uploaded audio record. Real chord interpretation has not been implemented yet.",
     detected_key: analysisFeatures.estimated_key,
-    likely_capo: null,
-    likely_tuning: null,
+    likely_capo: formatCapoLabel(knownSetup.capo_fret),
+    likely_tuning: knownSetup.tuning,
     chord_draft: chordDraft,
     analysis_features: analysisFeatures,
   };
