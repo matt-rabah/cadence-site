@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 
 type WaitlistStatus = "idle" | "loading" | "success" | "duplicate" | "error";
 type UploadStatus = "idle" | "selected" | "uploading" | "uploaded" | "error";
+type AnalysisStatus = "idle" | "queued" | "processing" | "completed" | "error";
 
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -15,12 +16,16 @@ export default function Home() {
   const [waitlistStatus, setWaitlistStatus] =
     useState<WaitlistStatus>("idle");
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
+  const [analysisStatus, setAnalysisStatus] =
+    useState<AnalysisStatus>("idle");
   const [uploadMessage, setUploadMessage] = useState("");
+  const [analysisMessage, setAnalysisMessage] = useState("");
   const [analysisJobId, setAnalysisJobId] = useState("");
 
   const hasSelectedFile = Boolean(selectedFile);
   const selectedFileName = selectedFile?.name ?? "";
   const hasQueuedJob = uploadStatus === "uploaded" && Boolean(analysisJobId);
+  const analysisCompleted = analysisStatus === "completed";
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,14 +76,18 @@ export default function Home() {
     if (!file) {
       setSelectedFile(null);
       setUploadStatus("idle");
+      setAnalysisStatus("idle");
       setUploadMessage("");
+      setAnalysisMessage("");
       setAnalysisJobId("");
       return;
     }
 
     setSelectedFile(file);
     setUploadStatus("selected");
+    setAnalysisStatus("idle");
     setUploadMessage("");
+    setAnalysisMessage("");
     setAnalysisJobId("");
   }
 
@@ -90,7 +99,9 @@ export default function Home() {
     }
 
     setUploadStatus("uploading");
+    setAnalysisStatus("idle");
     setUploadMessage("");
+    setAnalysisMessage("");
     setAnalysisJobId("");
 
     const safeFileName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
@@ -144,7 +155,43 @@ export default function Home() {
 
     setAnalysisJobId(jobRecord.id);
     setUploadStatus("uploaded");
+    setAnalysisStatus("queued");
     setUploadMessage("Upload received. Your file is stored and queued for analysis.");
+  }
+
+  async function handleRunPlaceholderAnalysis() {
+    if (!analysisJobId) {
+      setAnalysisStatus("error");
+      setAnalysisMessage("No queued analysis job found.");
+      return;
+    }
+
+    setAnalysisStatus("processing");
+    setAnalysisMessage("Running placeholder analysis...");
+
+    const response = await fetch("/api/process-next-job", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        jobId: analysisJobId,
+      }),
+    });
+
+    const result = (await response.json()) as {
+      ok: boolean;
+      message?: string;
+    };
+
+    if (!response.ok || !result.ok) {
+      setAnalysisStatus("error");
+      setAnalysisMessage(result.message ?? "Placeholder analysis failed.");
+      return;
+    }
+
+    setAnalysisStatus("completed");
+    setAnalysisMessage("Analysis complete. Placeholder result ready.");
   }
 
   return (
@@ -192,22 +239,35 @@ export default function Home() {
                   </p>
 
                   <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.035em] sm:text-2xl">
-                    {hasQueuedJob ? "Upload received" : "Upload audio"}
+                    {analysisCompleted
+                      ? "Analysis complete"
+                      : hasQueuedJob
+                        ? "Upload received"
+                        : "Upload audio"}
                   </h2>
                 </div>
 
                 <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-bold text-[#F4F5F7]/55 sm:text-xs">
-                  {hasQueuedJob
-                    ? "Queued"
-                    : hasSelectedFile
-                      ? "File selected"
-                      : "No file"}
+                  {analysisCompleted
+                    ? "Complete"
+                    : hasQueuedJob
+                      ? "Queued"
+                      : hasSelectedFile
+                        ? "File selected"
+                        : "No file"}
                 </span>
               </div>
 
               <div className="rounded-[20px] border border-dashed border-white/15 bg-white/[0.025] p-5 text-center sm:rounded-[22px] sm:p-6">
                 <p className="text-sm font-semibold leading-snug text-[#F4F5F7]/85">
-                  {hasQueuedJob ? (
+                  {analysisCompleted ? (
+                    <>
+                      Placeholder result ready.
+                      <span className="mt-1 block break-all text-[#38C172]">
+                        {selectedFileName}
+                      </span>
+                    </>
+                  ) : hasQueuedJob ? (
                     <>
                       Your file is stored and queued for analysis.
                       <span className="mt-1 block break-all text-[#38C172]">
@@ -231,19 +291,31 @@ export default function Home() {
                 </p>
 
                 <p className="mt-2 text-sm leading-relaxed text-[#F4F5F7]/45">
-                  {hasQueuedJob
-                    ? "Cadence has created the analysis job. The interpretation step comes next."
-                    : hasSelectedFile
-                      ? "Ready to upload this file and create an analysis job."
-                      : "Cadence analyzes setup assumptions first, then helps turn the result into a playable chart draft."}
+                  {analysisCompleted
+                    ? "Cadence has completed the placeholder analysis path. Real chord interpretation comes next."
+                    : hasQueuedJob
+                      ? "Cadence has created the analysis job. Run the placeholder processor to complete the demo loop."
+                      : hasSelectedFile
+                        ? "Ready to upload this file and create an analysis job."
+                        : "Cadence analyzes setup assumptions first, then helps turn the result into a playable chart draft."}
                 </p>
 
-                {hasQueuedJob && (
+                {(hasQueuedJob || analysisCompleted) && (
                   <div className="mt-5 space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left">
                     {[
                       ["Upload stored", "Complete"],
-                      ["Analysis job", "Queued"],
-                      ["Chord interpretation", "Not started"],
+                      [
+                        "Analysis job",
+                        analysisCompleted
+                          ? "Completed"
+                          : analysisStatus === "processing"
+                            ? "Processing"
+                            : "Queued",
+                      ],
+                      [
+                        "Chord interpretation",
+                        analysisCompleted ? "Placeholder ready" : "Not started",
+                      ],
                     ].map(([label, value]) => (
                       <div
                         key={label}
@@ -270,7 +342,10 @@ export default function Home() {
                   <button
                     type="button"
                     onClick={handleChooseAudioClick}
-                    disabled={uploadStatus === "uploading"}
+                    disabled={
+                      uploadStatus === "uploading" ||
+                      analysisStatus === "processing"
+                    }
                     className="w-full rounded-full border border-[#38C172]/35 bg-[#38C172]/10 px-4 py-2 text-sm font-bold text-[#38C172] transition hover:bg-[#38C172]/15 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                   >
                     {hasSelectedFile ? "Choose another file" : "Choose audio"}
@@ -284,6 +359,19 @@ export default function Home() {
                       className="w-full rounded-full bg-[#38C172] px-4 py-2 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
                       {uploadStatus === "uploading" ? "Uploading..." : "Upload file"}
+                    </button>
+                  )}
+
+                  {hasQueuedJob && !analysisCompleted && (
+                    <button
+                      type="button"
+                      onClick={handleRunPlaceholderAnalysis}
+                      disabled={analysisStatus === "processing"}
+                      className="w-full rounded-full bg-[#38C172] px-4 py-2 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                    >
+                      {analysisStatus === "processing"
+                        ? "Processing..."
+                        : "Run placeholder analysis"}
                     </button>
                   )}
                 </div>
@@ -300,6 +388,18 @@ export default function Home() {
                   </p>
                 )}
 
+                {analysisMessage && (
+                  <p
+                    className={`mt-3 text-sm font-medium ${
+                      analysisStatus === "error"
+                        ? "text-[#B9782A]"
+                        : "text-[#38C172]"
+                    }`}
+                  >
+                    {analysisMessage}
+                  </p>
+                )}
+
                 {hasQueuedJob && (
                   <p className="mt-3 break-all text-xs text-[#F4F5F7]/35">
                     Job ID: {analysisJobId}
@@ -311,25 +411,38 @@ export default function Home() {
                 {[
                   [
                     "Setup detection",
-                    hasQueuedJob
-                      ? "Queued"
-                      : hasSelectedFile
-                        ? "Ready to inspect"
-                        : "Waiting for audio",
+                    analysisCompleted
+                      ? "Placeholder complete"
+                      : hasQueuedJob
+                        ? "Queued"
+                        : hasSelectedFile
+                          ? "Ready to inspect"
+                          : "Waiting for audio",
                   ],
                   [
                     "Shape family",
-                    hasSelectedFile ? "Pending analysis" : "Not analyzed yet",
+                    analysisCompleted
+                      ? "Placeholder draft"
+                      : hasSelectedFile
+                        ? "Pending analysis"
+                        : "Not analyzed yet",
                   ],
                   [
                     "Confidence",
-                    hasQueuedJob
-                      ? "Job created"
-                      : hasSelectedFile
-                        ? "Ready"
-                        : "Pending",
+                    analysisCompleted
+                      ? "Demo only"
+                      : hasQueuedJob
+                        ? "Job created"
+                        : hasSelectedFile
+                          ? "Ready"
+                          : "Pending",
                   ],
-                  ["Output", "Playable chart draft"],
+                  [
+                    "Output",
+                    analysisCompleted
+                      ? "Placeholder result"
+                      : "Playable chart draft",
+                  ],
                 ].map(([label, value]) => (
                   <div
                     key={label}

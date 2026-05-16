@@ -1,20 +1,47 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin as supabase } from "@/lib/supabaseAdmin";
 
-export async function POST() {
-  const { data: job, error: jobFetchError } = await supabase
+type ProcessJobRequest = {
+  jobId?: string;
+};
+
+export async function POST(request: NextRequest) {
+  let requestedJobId = "";
+
+  try {
+    const body = (await request.json()) as ProcessJobRequest;
+    requestedJobId = body.jobId ?? "";
+  } catch {
+    requestedJobId = "";
+  }
+
+  let jobQuery = supabase
     .from("analysis_jobs")
     .select("id, audio_upload_id, status")
     .eq("status", "queued")
     .order("created_at", { ascending: true })
-    .limit(1)
-    .single();
+    .limit(1);
+
+  if (requestedJobId) {
+    jobQuery = supabase
+      .from("analysis_jobs")
+      .select("id, audio_upload_id, status")
+      .eq("id", requestedJobId)
+      .eq("status", "queued")
+      .limit(1);
+  }
+
+  const { data: jobs, error: jobFetchError } = await jobQuery;
+
+  const job = jobs?.[0];
 
   if (jobFetchError || !job) {
     return NextResponse.json(
       {
         ok: false,
-        message: "No queued analysis jobs found.",
+        message: requestedJobId
+          ? "No queued analysis job found for this upload."
+          : "No queued analysis jobs found.",
       },
       { status: 404 },
     );
