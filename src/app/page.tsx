@@ -68,7 +68,6 @@ export default function Home() {
               and confidence assumptions in one workflow.
             </p>
 
-            {/* UPDATED: Flex-col on mobile, flex-row on sm screens and up */}
             <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
               <a
                 href="#waitlist"
@@ -105,7 +104,6 @@ export default function Home() {
               </div>
 
               <div className="rounded-[20px] border border-dashed border-white/15 bg-white/[0.025] p-5 text-center sm:rounded-[22px] sm:p-6">
-                {/* UPDATED: Dynamic text for touch vs. mouse interfaces */}
                 <p className="text-sm font-semibold leading-snug text-[#F4F5F7]/85">
                   <span className="hidden sm:inline">Drop</span>
                   <span className="sm:hidden">Tap to select</span> a song, stem,
@@ -160,7 +158,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="workflow" className="border-t border-white/10 px-5 py-20 sm:px-6 sm:py-24">
+      <section
+        id="workflow"
+        className="border-t border-white/10 px-5 py-20 sm:px-6 sm:py-24"
+      >
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#38C172]">
             Workflow
@@ -170,7 +171,6 @@ export default function Home() {
             Built around the decisions musicians actually need to make.
           </h2>
 
-          {/* UPDATED: Responsive grid from 1 col -> 2 cols -> 3 cols */}
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               [
@@ -203,7 +203,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="waitlist" className="border-t border-white/10 px-5 py-20 sm:px-6 sm:py-24">
+      <section
+        id="waitlist"
+        className="border-t border-white/10 px-5 py-20 sm:px-6 sm:py-24"
+      >
         <div className="mx-auto max-w-3xl rounded-[28px] border border-white/10 bg-[#14181D]/70 p-6 text-center shadow-[0_40px_120px_rgba(0,0,0,0.35)] sm:rounded-[32px] sm:p-8 md:p-12">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#38C172]">
             Early access
@@ -226,7 +229,6 @@ export default function Home() {
               Email address
             </label>
 
-            {/* UPDATED: Added disabled state, focus ring, and disabled styling */}
             <input
               id="waitlist-email"
               type="email"
