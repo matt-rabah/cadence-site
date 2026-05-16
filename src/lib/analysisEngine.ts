@@ -36,6 +36,7 @@ export async function runAnalysis({
 
   const analysisFeatures = buildAnalysisFeatures({
     tempoEstimate,
+    durationSeconds: audioMetadata.duration_seconds,
   });
 
   return {
