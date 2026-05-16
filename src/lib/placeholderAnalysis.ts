@@ -97,3 +97,5 @@ export function buildPlaceholderAnalysis({
     warnings,
   };
 }
+
+export default buildPlaceholderAnalysis;

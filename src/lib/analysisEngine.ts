@@ -1,4 +1,4 @@
-import * as audioAnalyzer from "@/lib/audioAnalyzer";
+import { analyzeAudioMetadata } from "@/lib/audioAnalyzer";
 import { analyzeHarmonicContentFromBuffer } from "@/lib/harmonicAnalysis";
 import { buildPlaceholderAnalysis } from "@/lib/placeholderAnalysis";
 import type {
@@ -19,38 +19,6 @@ type AnalysisEngineInput = {
   fileSizeBytes: number | null;
   source: string | null;
 };
-
-type AudioMetadataResult = {
-  file_metadata: FileMetadata;
-  raw_tempo_bpm: number | null;
-  tempo_confidence: number | null;
-};
-
-type AnalyzeAudioMetadataFunction = (input: {
-  fileBuffer: Buffer;
-  fileName: string;
-  fileType: string | null;
-  fileSizeBytes: number | null;
-  source: string | null;
-}) => Promise<AudioMetadataResult>;
-
-function getAnalyzeAudioMetadataFunction(): AnalyzeAudioMetadataFunction {
-  const analyzerModule = audioAnalyzer as unknown as {
-    analyzeAudioMetadata?: AnalyzeAudioMetadataFunction;
-    default?: AnalyzeAudioMetadataFunction;
-  };
-
-  const analyzeAudioMetadata =
-    analyzerModule.analyzeAudioMetadata ?? analyzerModule.default;
-
-  if (!analyzeAudioMetadata) {
-    throw new Error(
-      "Audio metadata analyzer is not available. Expected analyzeAudioMetadata export from src/lib/audioAnalyzer.ts.",
-    );
-  }
-
-  return analyzeAudioMetadata;
-}
 
 function normalizeTempo(rawTempoBpm: number | null) {
   if (typeof rawTempoBpm !== "number" || Number.isNaN(rawTempoBpm)) {
@@ -261,8 +229,6 @@ export async function runAnalysisEngine({
   fileSizeBytes,
   source,
 }: AnalysisEngineInput): Promise<AnalysisResultPayload> {
-  const analyzeAudioMetadata = getAnalyzeAudioMetadataFunction();
-
   const audioMetadata = await analyzeAudioMetadata({
     fileBuffer,
     fileName,

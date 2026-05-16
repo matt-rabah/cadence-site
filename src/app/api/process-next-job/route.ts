@@ -118,19 +118,8 @@ async function downloadAudioFile(filePath: string) {
   };
 }
 
-async function markJobStatus(jobId: string, status: string, errorMessage?: string) {
-  const updatePayload: Record<string, string> = {
-    status,
-  };
-
-  if (errorMessage) {
-    updatePayload.error_message = errorMessage;
-  }
-
-  await supabaseAdmin
-    .from("analysis_jobs")
-    .update(updatePayload)
-    .eq("id", jobId);
+async function markJobStatus(jobId: string, status: string) {
+  await supabaseAdmin.from("analysis_jobs").update({ status }).eq("id", jobId);
 }
 
 export async function POST(request: NextRequest) {
@@ -174,11 +163,7 @@ export async function POST(request: NextRequest) {
     await getAudioUpload(job.audio_upload_id);
 
   if (uploadErrorMessage || !audioUpload) {
-    await markJobStatus(
-      job.id,
-      "failed",
-      uploadErrorMessage ?? "Audio upload was not found.",
-    );
+    await markJobStatus(job.id, "failed");
 
     return jsonResponse(
       {
@@ -193,11 +178,7 @@ export async function POST(request: NextRequest) {
     await downloadAudioFile(audioUpload.file_path);
 
   if (downloadErrorMessage || !fileBuffer) {
-    await markJobStatus(
-      job.id,
-      "failed",
-      downloadErrorMessage ?? "Audio file could not be downloaded.",
-    );
+    await markJobStatus(job.id, "failed");
 
     return jsonResponse(
       {
@@ -234,11 +215,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (resultError || !analysisResult) {
-      await markJobStatus(
-        job.id,
-        "failed",
-        resultError?.message ?? "Analysis result was not saved.",
-      );
+      await markJobStatus(job.id, "failed");
 
       return jsonResponse(
         {
@@ -262,7 +239,7 @@ export async function POST(request: NextRequest) {
         ? error.message
         : "Unexpected analysis processing error.";
 
-    await markJobStatus(job.id, "failed", message);
+    await markJobStatus(job.id, "failed");
 
     return jsonResponse(
       {
