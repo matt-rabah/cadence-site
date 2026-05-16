@@ -51,14 +51,14 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-cadence text-[#F4F5F7] antialiased">
-      <section className="px-5 pb-20 pt-16 sm:px-6 sm:py-20 lg:flex lg:min-h-screen lg:items-center">
-        <div className="mx-auto grid w-full max-w-6xl gap-12 lg:grid-cols-[1fr_0.95fr] lg:items-center lg:gap-14">
+      <section className="px-5 pb-20 pt-16 sm:px-6 sm:py-20 xl:flex xl:min-h-screen xl:items-center">
+        <div className="mx-auto grid w-full max-w-6xl gap-12 xl:grid-cols-[1fr_0.95fr] xl:items-center xl:gap-14">
           <div>
             <p className="mb-4 text-[11px] font-semibold uppercase leading-none tracking-[0.18em] text-[#38C172] sm:mb-5 sm:text-[12px] sm:tracking-[0.20em]">
               Playable interpretation engine
             </p>
 
-            <h1 className="max-w-[680px] text-[42px] font-semibold leading-[1.07] tracking-[-0.018em] text-[#F4F5F7] sm:text-[54px] md:text-[60px] lg:text-[68px]">
+            <h1 className="max-w-[680px] text-[42px] font-semibold leading-[1.07] tracking-[-0.018em] text-[#F4F5F7] sm:text-[54px] md:text-[60px] xl:text-[68px]">
               From detected chords to playable songs.
             </h1>
 
@@ -85,7 +85,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="rounded-[28px] border border-white/10 bg-[#14181D]/75 p-4 shadow-[0_40px_120px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:rounded-[32px] sm:p-6">
+          <div className="mx-auto w-full max-w-[640px] rounded-[28px] border border-white/10 bg-[#14181D]/75 p-4 shadow-[0_40px_120px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:rounded-[32px] sm:p-6 xl:max-w-none">
             <div className="rounded-[22px] border border-white/10 bg-[#0A0C10]/70 p-4 sm:rounded-[24px] sm:p-5">
               <div className="mb-4 flex items-start justify-between gap-4 border-b border-white/10 pb-4 sm:mb-5">
                 <div>
@@ -171,7 +171,7 @@ export default function Home() {
             Built around the decisions musicians actually need to make.
           </h2>
 
-          <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[
               [
                 "Upload audio",
