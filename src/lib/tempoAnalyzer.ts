@@ -2,7 +2,9 @@ import { supabaseAdmin as supabase } from "@/lib/supabaseAdmin";
 
 export type TempoEstimate = {
   tempo_bpm: number | null;
+  raw_tempo_bpm: number | null;
   tempo_confidence: number | null;
+  tempo_note: string | null;
   warnings: {
     code: string;
     message: string;
@@ -27,6 +29,30 @@ function readAscii(view: DataView, offset: number, length: number) {
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
+}
+
+function normalizeLikelyDoubleTimeTempo(rawTempoBpm: number | null) {
+  if (rawTempoBpm === null) {
+    return {
+      tempo_bpm: null,
+      raw_tempo_bpm: null,
+      tempo_note: null,
+    };
+  }
+
+  if (rawTempoBpm > 170) {
+    return {
+      tempo_bpm: Math.round(rawTempoBpm / 2),
+      raw_tempo_bpm: rawTempoBpm,
+      tempo_note: "Normalized from likely double-time estimate.",
+    };
+  }
+
+  return {
+    tempo_bpm: rawTempoBpm,
+    raw_tempo_bpm: rawTempoBpm,
+    tempo_note: null,
+  };
 }
 
 function decodePcmWav(buffer: Buffer): WavAudioData | null {
@@ -92,7 +118,11 @@ function decodePcmWav(buffer: Buffer): WavAudioData | null {
   for (let frameIndex = 0; frameIndex < frameCount; frameIndex += 1) {
     let mixedSample = 0;
 
-    for (let channelIndex = 0; channelIndex < numberOfChannels; channelIndex += 1) {
+    for (
+      let channelIndex = 0;
+      channelIndex < numberOfChannels;
+      channelIndex += 1
+    ) {
       const sampleOffset =
         dataOffset +
         (frameIndex * numberOfChannels + channelIndex) * bytesPerSample;
@@ -218,7 +248,9 @@ export async function estimateTempoFromStoredAudio(
   if (downloadError || !fileBlob) {
     return {
       tempo_bpm: null,
+      raw_tempo_bpm: null,
       tempo_confidence: null,
+      tempo_note: null,
       warnings: [
         {
           code: "TEMPO_AUDIO_DOWNLOAD_FAILED",
@@ -236,7 +268,9 @@ export async function estimateTempoFromStoredAudio(
   if (!wavData) {
     return {
       tempo_bpm: null,
+      raw_tempo_bpm: null,
       tempo_confidence: null,
+      tempo_note: null,
       warnings: [
         {
           code: "TEMPO_FORMAT_NOT_SUPPORTED",
@@ -255,7 +289,10 @@ export async function estimateTempoFromStoredAudio(
 
   if (tempoEstimate.tempo_bpm === null) {
     return {
-      ...tempoEstimate,
+      tempo_bpm: null,
+      raw_tempo_bpm: null,
+      tempo_confidence: tempoEstimate.tempo_confidence,
+      tempo_note: null,
       warnings: [
         {
           code: "TEMPO_ESTIMATE_FAILED",
@@ -266,13 +303,23 @@ export async function estimateTempoFromStoredAudio(
     };
   }
 
+  const normalizedTempo = normalizeLikelyDoubleTimeTempo(
+    tempoEstimate.tempo_bpm,
+  );
+
   return {
-    ...tempoEstimate,
+    ...normalizedTempo,
+    tempo_confidence: tempoEstimate.tempo_confidence,
     warnings: [
       {
-        code: "TEMPO_ESTIMATE_EXPERIMENTAL",
+        code:
+          normalizedTempo.tempo_note === null
+            ? "TEMPO_ESTIMATE_EXPERIMENTAL"
+            : "TEMPO_NORMALIZED_FROM_DOUBLE_TIME",
         message:
-          "Tempo is an early server-side estimate and may need user confirmation.",
+          normalizedTempo.tempo_note === null
+            ? "Tempo is an early server-side estimate and may need user confirmation."
+            : "Tempo was normalized from a likely double-time pulse estimate and may need user confirmation.",
         severity: "info",
       },
     ],

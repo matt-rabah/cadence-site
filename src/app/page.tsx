@@ -28,7 +28,9 @@ type BeatMarker = {
 type AnalysisFeatures = {
   version: "0.1";
   tempo_bpm: number | null;
+  raw_tempo_bpm: number | null;
   tempo_confidence: number | null;
+  tempo_note: string | null;
   estimated_key: string | null;
   key_confidence: number | null;
   beats: BeatMarker[];
@@ -199,6 +201,13 @@ export default function Home() {
       ? `${Math.round(analysisFeatures.tempo_bpm)} BPM`
       : "Not implemented";
 
+  const rawTempo =
+    typeof analysisFeatures?.raw_tempo_bpm === "number"
+      ? `${Math.round(analysisFeatures.raw_tempo_bpm)} BPM`
+      : "Not implemented";
+
+  const tempoNote = analysisFeatures?.tempo_note ?? "None";
+
   const estimatedKey = analysisFeatures?.estimated_key ?? "Not implemented";
 
   const beatCount = Array.isArray(analysisFeatures?.beats)
@@ -343,7 +352,9 @@ export default function Home() {
     setAnalysisJobId(jobRecord.id);
     setUploadStatus("uploaded");
     setAnalysisStatus("queued");
-    setUploadMessage("Upload received. Your file is stored and queued for analysis.");
+    setUploadMessage(
+      "Upload received. Your file is stored and queued for analysis.",
+    );
   }
 
   async function handleRunPlaceholderAnalysis() {
@@ -542,6 +553,8 @@ export default function Home() {
                         ["Bitrate", bitrate],
                         ["Source", fileSource],
                         ["Tempo", tempo],
+                        ["Raw tempo", rawTempo],
+                        ["Tempo note", tempoNote],
                         ["Estimated key", estimatedKey],
                         ["Beats", beatCount],
                         ["Sections", sectionCount],

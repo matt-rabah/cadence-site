@@ -15,7 +15,9 @@ export type BeatMarker = {
 export type AnalysisFeatures = {
   version: "0.1";
   tempo_bpm: number | null;
+  raw_tempo_bpm: number | null;
   tempo_confidence: number | null;
+  tempo_note: string | null;
   estimated_key: string | null;
   key_confidence: number | null;
   beats: BeatMarker[];
@@ -31,7 +33,9 @@ export function buildAnalysisFeatures({
   return {
     version: "0.1",
     tempo_bpm: tempoEstimate.tempo_bpm,
+    raw_tempo_bpm: tempoEstimate.raw_tempo_bpm,
     tempo_confidence: tempoEstimate.tempo_confidence,
+    tempo_note: tempoEstimate.tempo_note,
     estimated_key: null,
     key_confidence: null,
     beats: [],
