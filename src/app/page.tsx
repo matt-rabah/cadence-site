@@ -16,9 +16,11 @@ export default function Home() {
     useState<WaitlistStatus>("idle");
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
   const [uploadMessage, setUploadMessage] = useState("");
+  const [analysisJobId, setAnalysisJobId] = useState("");
 
   const hasSelectedFile = Boolean(selectedFile);
   const selectedFileName = selectedFile?.name ?? "";
+  const hasQueuedJob = uploadStatus === "uploaded" && Boolean(analysisJobId);
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,12 +72,14 @@ export default function Home() {
       setSelectedFile(null);
       setUploadStatus("idle");
       setUploadMessage("");
+      setAnalysisJobId("");
       return;
     }
 
     setSelectedFile(file);
     setUploadStatus("selected");
     setUploadMessage("");
+    setAnalysisJobId("");
   }
 
   async function handleUploadAudio() {
@@ -87,6 +91,7 @@ export default function Home() {
 
     setUploadStatus("uploading");
     setUploadMessage("");
+    setAnalysisJobId("");
 
     const safeFileName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
     const filePath = `homepage/${crypto.randomUUID()}-${safeFileName}`;
@@ -122,19 +127,24 @@ export default function Home() {
       return;
     }
 
-    const { error: jobError } = await supabase.from("analysis_jobs").insert({
-      audio_upload_id: uploadRecord.id,
-      status: "queued",
-    });
+    const { data: jobRecord, error: jobError } = await supabase
+      .from("analysis_jobs")
+      .insert({
+        audio_upload_id: uploadRecord.id,
+        status: "queued",
+      })
+      .select("id")
+      .single();
 
-    if (jobError) {
+    if (jobError || !jobRecord) {
       setUploadStatus("error");
-      setUploadMessage(jobError.message);
+      setUploadMessage(jobError?.message ?? "Analysis job was not created.");
       return;
     }
 
+    setAnalysisJobId(jobRecord.id);
     setUploadStatus("uploaded");
-    setUploadMessage("File uploaded. Analysis job queued.");
+    setUploadMessage("Upload received. Your file is stored and queued for analysis.");
   }
 
   return (
@@ -182,12 +192,12 @@ export default function Home() {
                   </p>
 
                   <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.035em] sm:text-2xl">
-                    Upload audio
+                    {hasQueuedJob ? "Upload received" : "Upload audio"}
                   </h2>
                 </div>
 
                 <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-bold text-[#F4F5F7]/55 sm:text-xs">
-                  {uploadStatus === "uploaded"
+                  {hasQueuedJob
                     ? "Queued"
                     : hasSelectedFile
                       ? "File selected"
@@ -197,7 +207,14 @@ export default function Home() {
 
               <div className="rounded-[20px] border border-dashed border-white/15 bg-white/[0.025] p-5 text-center sm:rounded-[22px] sm:p-6">
                 <p className="text-sm font-semibold leading-snug text-[#F4F5F7]/85">
-                  {hasSelectedFile ? (
+                  {hasQueuedJob ? (
+                    <>
+                      Your file is stored and queued for analysis.
+                      <span className="mt-1 block break-all text-[#38C172]">
+                        {selectedFileName}
+                      </span>
+                    </>
+                  ) : hasSelectedFile ? (
                     <>
                       Selected audio file:
                       <span className="mt-1 block break-all text-[#38C172]">
@@ -214,12 +231,32 @@ export default function Home() {
                 </p>
 
                 <p className="mt-2 text-sm leading-relaxed text-[#F4F5F7]/45">
-                  {uploadStatus === "uploaded"
-                    ? "The file is stored and a queued analysis job has been created."
+                  {hasQueuedJob
+                    ? "Cadence has created the analysis job. The interpretation step comes next."
                     : hasSelectedFile
                       ? "Ready to upload this file and create an analysis job."
                       : "Cadence analyzes setup assumptions first, then helps turn the result into a playable chart draft."}
                 </p>
+
+                {hasQueuedJob && (
+                  <div className="mt-5 space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-left">
+                    {[
+                      ["Upload stored", "Complete"],
+                      ["Analysis job", "Queued"],
+                      ["Chord interpretation", "Not started"],
+                    ].map(([label, value]) => (
+                      <div
+                        key={label}
+                        className="flex items-center justify-between gap-4 text-sm"
+                      >
+                        <span className="text-[#F4F5F7]/50">{label}</span>
+                        <span className="font-semibold text-[#F4F5F7]/85">
+                          {value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <input
                   ref={fileInputRef}
@@ -239,18 +276,14 @@ export default function Home() {
                     {hasSelectedFile ? "Choose another file" : "Choose audio"}
                   </button>
 
-                  {hasSelectedFile && (
+                  {hasSelectedFile && !hasQueuedJob && (
                     <button
                       type="button"
                       onClick={handleUploadAudio}
                       disabled={uploadStatus === "uploading"}
                       className="w-full rounded-full bg-[#38C172] px-4 py-2 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
-                      {uploadStatus === "uploading"
-                        ? "Uploading..."
-                        : uploadStatus === "uploaded"
-                          ? "Job queued"
-                          : "Upload file"}
+                      {uploadStatus === "uploading" ? "Uploading..." : "Upload file"}
                     </button>
                   )}
                 </div>
@@ -266,13 +299,19 @@ export default function Home() {
                     {uploadMessage}
                   </p>
                 )}
+
+                {hasQueuedJob && (
+                  <p className="mt-3 break-all text-xs text-[#F4F5F7]/35">
+                    Job ID: {analysisJobId}
+                  </p>
+                )}
               </div>
 
               <div className="mt-4 space-y-2.5 sm:mt-5 sm:space-y-3">
                 {[
                   [
                     "Setup detection",
-                    uploadStatus === "uploaded"
+                    hasQueuedJob
                       ? "Queued"
                       : hasSelectedFile
                         ? "Ready to inspect"
@@ -284,7 +323,7 @@ export default function Home() {
                   ],
                   [
                     "Confidence",
-                    uploadStatus === "uploaded"
+                    hasQueuedJob
                       ? "Job created"
                       : hasSelectedFile
                         ? "Ready"
