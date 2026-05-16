@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 type WaitlistStatus = "idle" | "loading" | "success" | "duplicate" | "error";
 type UploadStatus = "idle" | "selected" | "uploading" | "uploaded" | "error";
 type AnalysisStatus = "idle" | "queued" | "processing" | "completed" | "error";
-type ExportStatus = "idle" | "copied" | "downloaded" | "error";
+type ExportStatus = "idle" | "copied" | "downloaded-json" | "downloaded-csv" | "error";
 
 type AnalysisWarning = {
   code: string;
@@ -251,11 +251,90 @@ function buildPlainTextChart(chordDraft: AnalysisChordDraft | null) {
   return lines.join("\n");
 }
 
+function escapeCsvValue(value: string | number | null | undefined) {
+  if (value === null || typeof value === "undefined") {
+    return "";
+  }
+
+  const stringValue = String(value);
+
+  if (
+    stringValue.includes(",") ||
+    stringValue.includes('"') ||
+    stringValue.includes("\n")
+  ) {
+    return `"${stringValue.replace(/"/g, '""')}"`;
+  }
+
+  return stringValue;
+}
+
+function buildChordCsv(chordDraft: AnalysisChordDraft | null) {
+  const section = chordDraft?.sections?.[0];
+
+  if (!section || section.bars.length === 0) {
+    return "";
+  }
+
+  const headers = [
+    "section",
+    "bar",
+    "start_time_seconds",
+    "end_time_seconds",
+    "played_shape",
+    "sounding_chord",
+    "bass_note",
+    "confidence",
+  ];
+
+  const rows = section.bars.map((bar) =>
+    [
+      section.name,
+      bar.bar,
+      bar.start_time_seconds,
+      bar.end_time_seconds,
+      bar.played_shape,
+      bar.sounding_chord,
+      bar.bass_note,
+      bar.confidence,
+    ]
+      .map(escapeCsvValue)
+      .join(","),
+  );
+
+  return [headers.join(","), ...rows].join("\n");
+}
+
 function buildSafeDownloadFileName(fileName: string | null | undefined) {
   const baseName = fileName?.replace(/\.[^/.]+$/, "") || "cadence-chart";
   const safeBaseName = baseName.replace(/[^a-zA-Z0-9._-]/g, "-");
 
-  return `${safeBaseName}-cadence-placeholder-chart.json`;
+  return `${safeBaseName}-cadence-placeholder-chart`;
+}
+
+function downloadTextFile({
+  content,
+  fileName,
+  mimeType,
+}: {
+  content: string;
+  fileName: string;
+  mimeType: string;
+}) {
+  const blob = new Blob([content], {
+    type: mimeType,
+  });
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+
+  URL.revokeObjectURL(url);
 }
 
 export default function Home() {
@@ -585,23 +664,43 @@ export default function Home() {
       analysis_features: analysisResult.analysis_features,
     };
 
-    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
-      type: "application/json",
+    const fileName = `${buildSafeDownloadFileName(
+      analysisResult.chord_draft.file_metadata.file_name,
+    )}.json`;
+
+    downloadTextFile({
+      content: JSON.stringify(exportPayload, null, 2),
+      fileName,
+      mimeType: "application/json",
     });
 
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
+    setExportStatus("downloaded-json");
+  }
 
-    anchor.href = url;
-    anchor.download = buildSafeDownloadFileName(
+  function handleDownloadCsv() {
+    if (!analysisResult?.chord_draft) {
+      setExportStatus("error");
+      return;
+    }
+
+    const csv = buildChordCsv(analysisResult.chord_draft);
+
+    if (!csv) {
+      setExportStatus("error");
+      return;
+    }
+
+    const fileName = `${buildSafeDownloadFileName(
       analysisResult.chord_draft.file_metadata.file_name,
-    );
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
+    )}.csv`;
 
-    URL.revokeObjectURL(url);
-    setExportStatus("downloaded");
+    downloadTextFile({
+      content: csv,
+      fileName,
+      mimeType: "text/csv;charset=utf-8",
+    });
+
+    setExportStatus("downloaded-csv");
   }
 
   return (
@@ -852,7 +951,7 @@ export default function Home() {
                             </p>
                           </div>
 
-                          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                          <div className="mt-4 grid gap-2 sm:grid-cols-3">
                             <button
                               type="button"
                               onClick={handleCopyChart}
@@ -868,6 +967,14 @@ export default function Home() {
                             >
                               Download JSON
                             </button>
+
+                            <button
+                              type="button"
+                              onClick={handleDownloadCsv}
+                              className="rounded-full border border-white/12 bg-white/[0.04] px-4 py-2 text-sm font-bold text-[#F4F5F7]/80 transition hover:bg-white/[0.08]"
+                            >
+                              Download CSV
+                            </button>
                           </div>
 
                           {exportStatus !== "idle" && (
@@ -880,8 +987,10 @@ export default function Home() {
                             >
                               {exportStatus === "copied" &&
                                 "Chart copied to clipboard."}
-                              {exportStatus === "downloaded" &&
+                              {exportStatus === "downloaded-json" &&
                                 "JSON export downloaded."}
+                              {exportStatus === "downloaded-csv" &&
+                                "CSV export downloaded."}
                               {exportStatus === "error" &&
                                 "Export failed. Try again."}
                             </p>
