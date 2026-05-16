@@ -10,6 +10,8 @@ type ProcessJobRequest = {
 type AudioTechnicalMetadata = {
   duration_seconds: number | null;
   sample_rate_hz: number | null;
+  bits_per_sample: number | null;
+  number_of_channels: number | null;
   bitrate_bps: number | null;
 };
 
@@ -27,6 +29,8 @@ async function getAudioTechnicalMetadata(
   const fallback: AudioTechnicalMetadata = {
     duration_seconds: null,
     sample_rate_hz: null,
+    bits_per_sample: null,
+    number_of_channels: null,
     bitrate_bps: null,
   };
 
@@ -52,6 +56,14 @@ async function getAudioTechnicalMetadata(
       sample_rate_hz:
         typeof metadata.format.sampleRate === "number"
           ? metadata.format.sampleRate
+          : null,
+      bits_per_sample:
+        typeof metadata.format.bitsPerSample === "number"
+          ? metadata.format.bitsPerSample
+          : null,
+      number_of_channels:
+        typeof metadata.format.numberOfChannels === "number"
+          ? metadata.format.numberOfChannels
           : null,
       bitrate_bps:
         typeof metadata.format.bitrate === "number"
@@ -150,6 +162,8 @@ export async function POST(request: NextRequest) {
       file_size_mb: bytesToMegabytes(uploadRecord.file_size_bytes),
       duration_seconds: audioMetadata.duration_seconds,
       sample_rate_hz: audioMetadata.sample_rate_hz,
+      bits_per_sample: audioMetadata.bits_per_sample,
+      number_of_channels: audioMetadata.number_of_channels,
       bitrate_bps: audioMetadata.bitrate_bps,
       source: uploadRecord.source,
     },

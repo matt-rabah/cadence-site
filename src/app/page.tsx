@@ -20,6 +20,8 @@ type FileMetadata = {
   file_size_mb: number | null;
   duration_seconds: number | null;
   sample_rate_hz: number | null;
+  bits_per_sample: number | null;
+  number_of_channels: number | null;
   bitrate_bps: number | null;
   source: string | null;
 };
@@ -82,6 +84,30 @@ function formatSampleRate(sampleRateHz: number | null | undefined) {
   return `${Number((sampleRateHz / 1000).toFixed(1))} kHz`;
 }
 
+function formatBitDepth(bitsPerSample: number | null | undefined) {
+  if (typeof bitsPerSample !== "number" || Number.isNaN(bitsPerSample)) {
+    return "Unknown";
+  }
+
+  return `${bitsPerSample}-bit`;
+}
+
+function formatChannels(numberOfChannels: number | null | undefined) {
+  if (typeof numberOfChannels !== "number" || Number.isNaN(numberOfChannels)) {
+    return "Unknown";
+  }
+
+  if (numberOfChannels === 1) {
+    return "Mono";
+  }
+
+  if (numberOfChannels === 2) {
+    return "Stereo";
+  }
+
+  return `${numberOfChannels} channels`;
+}
+
 function formatBitrate(bitrateBps: number | null | undefined) {
   if (typeof bitrateBps !== "number" || Number.isNaN(bitrateBps)) {
     return "Unknown";
@@ -134,6 +160,8 @@ export default function Home() {
       : "Unknown";
   const duration = formatDuration(fileMetadata?.duration_seconds);
   const sampleRate = formatSampleRate(fileMetadata?.sample_rate_hz);
+  const bitDepth = formatBitDepth(fileMetadata?.bits_per_sample);
+  const channels = formatChannels(fileMetadata?.number_of_channels);
   const bitrate = formatBitrate(fileMetadata?.bitrate_bps);
   const fileSource = fileMetadata?.source || "Unknown";
 
@@ -461,6 +489,8 @@ export default function Home() {
                         ["File size", fileSize],
                         ["Duration", duration],
                         ["Sample rate", sampleRate],
+                        ["Bit depth", bitDepth],
+                        ["Channels", channels],
                         ["Bitrate", bitrate],
                         ["Source", fileSource],
                         [

@@ -11,6 +11,8 @@ export type FileMetadata = {
   file_size_mb: number | null;
   duration_seconds: number | null;
   sample_rate_hz: number | null;
+  bits_per_sample: number | null;
+  number_of_channels: number | null;
   bitrate_bps: number | null;
   source: string | null;
 };
