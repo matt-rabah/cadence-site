@@ -206,7 +206,17 @@ export default function Home() {
       ? `${Math.round(analysisFeatures.raw_tempo_bpm)} BPM`
       : "Not implemented";
 
-  const tempoNote = analysisFeatures?.tempo_note ?? "None";
+  const tempoConfidence =
+    typeof analysisFeatures?.tempo_confidence === "number"
+      ? analysisFeatures.tempo_confidence.toFixed(3)
+      : "Unknown";
+
+  const tempoStatus =
+    analysisFeatures?.tempo_note ??
+    analysisFeatures?.warnings?.find((warning) =>
+      warning.code.startsWith("TEMPO"),
+    )?.message ??
+    "No tempo warning";
 
   const estimatedKey = analysisFeatures?.estimated_key ?? "Not implemented";
 
@@ -554,7 +564,8 @@ export default function Home() {
                         ["Source", fileSource],
                         ["Tempo", tempo],
                         ["Raw tempo", rawTempo],
-                        ["Tempo note", tempoNote],
+                        ["Tempo confidence", tempoConfidence],
+                        ["Tempo status", tempoStatus],
                         ["Estimated key", estimatedKey],
                         ["Beats", beatCount],
                         ["Sections", sectionCount],
