@@ -24,3 +24,34 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+.bg-cadence {
+  background:
+    radial-gradient(
+      ellipse at 48% 50%,
+      rgba(15, 23, 42, 0.62) 0%,
+      rgba(15, 23, 42, 0.30) 34%,
+      rgba(10, 12, 16, 0.00) 68%
+    ),
+    radial-gradient(
+      ellipse at 68% 38%,
+      rgba(90, 75, 140, 0.20) 0%,
+      rgba(90, 75, 140, 0.08) 30%,
+      rgba(10, 12, 16, 0.00) 60%
+    ),
+    radial-gradient(
+      ellipse at 58% 42%,
+      rgba(56, 193, 114, 0.06) 0%,
+      rgba(56, 193, 114, 0.02) 26%,
+      rgba(10, 12, 16, 0.00) 56%
+    ),
+    linear-gradient(
+      135deg,
+      #0A0C10 0%,
+      #050914 48%,
+      #03050C 100%
+    );
+}
+
+.text-cadence-text {
+  color: #F4F5F7;
+}
