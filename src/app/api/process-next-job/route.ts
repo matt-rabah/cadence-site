@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAudioTechnicalMetadata } from "@/lib/audioAnalyzer";
-import { buildPlaceholderChordDraft } from "@/lib/placeholderAnalysis";
+import { runAnalysis } from "@/lib/analysisEngine";
 import { supabaseAdmin as supabase } from "@/lib/supabaseAdmin";
 
 type ProcessJobRequest = {
@@ -81,11 +80,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const audioMetadata = await getAudioTechnicalMetadata(uploadRecord.file_path);
-
-  const placeholderChordDraft = buildPlaceholderChordDraft({
+  const placeholderChordDraft = await runAnalysis({
     uploadRecord,
-    audioMetadata,
   });
 
   const { data: resultRecord, error: resultError } = await supabase
@@ -106,7 +102,8 @@ export async function POST(request: NextRequest) {
       .from("analysis_jobs")
       .update({
         status: "error",
-        error_message: resultError?.message ?? "Analysis result was not created.",
+        error_message:
+          resultError?.message ?? "Analysis result was not created.",
       })
       .eq("id", job.id);
 
