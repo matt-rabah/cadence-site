@@ -1,6 +1,7 @@
 import { getAudioTechnicalMetadata } from "@/lib/audioAnalyzer";
-import { buildPlaceholderAnalysisFeatures } from "@/lib/analysisFeatures";
+import { buildAnalysisFeatures } from "@/lib/analysisFeatures";
 import { buildPlaceholderChordDraft } from "@/lib/placeholderAnalysis";
+import { estimateTempoFromStoredAudio } from "@/lib/tempoAnalyzer";
 import { AnalysisChordDraft } from "@/lib/analysisTypes";
 import { AnalysisFeatures } from "@/lib/analysisFeatures";
 
@@ -24,12 +25,18 @@ export async function runAnalysis({
 }): Promise<AnalysisEngineResult> {
   const audioMetadata = await getAudioTechnicalMetadata(uploadRecord.file_path);
 
+  const tempoEstimate = await estimateTempoFromStoredAudio(
+    uploadRecord.file_path,
+  );
+
   const chordDraft = buildPlaceholderChordDraft({
     uploadRecord,
     audioMetadata,
   });
 
-  const analysisFeatures = buildPlaceholderAnalysisFeatures();
+  const analysisFeatures = buildAnalysisFeatures({
+    tempoEstimate,
+  });
 
   return {
     chordDraft,
