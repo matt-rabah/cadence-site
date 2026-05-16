@@ -6,7 +6,12 @@ import { supabase } from "@/lib/supabase";
 type WaitlistStatus = "idle" | "loading" | "success" | "duplicate" | "error";
 type UploadStatus = "idle" | "selected" | "uploading" | "uploaded" | "error";
 type AnalysisStatus = "idle" | "queued" | "processing" | "completed" | "error";
-type ExportStatus = "idle" | "copied" | "downloaded-json" | "downloaded-csv" | "error";
+type ExportStatus =
+  | "idle"
+  | "copied"
+  | "downloaded-json"
+  | "downloaded-csv"
+  | "error";
 
 type AnalysisWarning = {
   code: string;
@@ -976,6 +981,12 @@ export default function Home() {
                               Download CSV
                             </button>
                           </div>
+
+                          <p className="mt-3 text-xs leading-relaxed text-[#F4F5F7]/45">
+                            Exports use placeholder chords and generated timing
+                            until real chord and downbeat detection are
+                            implemented.
+                          </p>
 
                           {exportStatus !== "idle" && (
                             <p
