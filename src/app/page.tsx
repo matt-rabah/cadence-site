@@ -13,6 +13,29 @@ type AnalysisWarning = {
   severity: "info" | "warning" | "error";
 };
 
+type AnalysisFeatureWarning = {
+  code: string;
+  message: string;
+  severity: "info" | "warning" | "error";
+};
+
+type BeatMarker = {
+  index: number;
+  time_seconds: number;
+  confidence: number | null;
+};
+
+type AnalysisFeatures = {
+  version: "0.1";
+  tempo_bpm: number | null;
+  tempo_confidence: number | null;
+  estimated_key: string | null;
+  key_confidence: number | null;
+  beats: BeatMarker[];
+  sections: [];
+  warnings: AnalysisFeatureWarning[];
+};
+
 type FileMetadata = {
   file_name: string;
   file_type: string | null;
@@ -64,6 +87,7 @@ type AnalysisResult = {
   likely_capo: string | null;
   likely_tuning: string | null;
   chord_draft: AnalysisChordDraft | null;
+  analysis_features: AnalysisFeatures | null;
 };
 
 function formatDuration(seconds: number | null | undefined) {
@@ -143,6 +167,7 @@ export default function Home() {
 
   const firstChordSection = analysisResult?.chord_draft?.sections?.[0];
   const fileMetadata = analysisResult?.chord_draft?.file_metadata;
+  const analysisFeatures = analysisResult?.analysis_features;
 
   const draftChords =
     firstChordSection?.bars
@@ -168,6 +193,21 @@ export default function Home() {
   const channels = formatChannels(fileMetadata?.number_of_channels);
   const bitrate = formatBitrate(fileMetadata?.bitrate_bps);
   const fileSource = fileMetadata?.source || "Unknown";
+
+  const tempo =
+    typeof analysisFeatures?.tempo_bpm === "number"
+      ? `${Math.round(analysisFeatures.tempo_bpm)} BPM`
+      : "Not implemented";
+
+  const estimatedKey = analysisFeatures?.estimated_key ?? "Not implemented";
+
+  const beatCount = Array.isArray(analysisFeatures?.beats)
+    ? `${analysisFeatures.beats.length} detected`
+    : "0 detected";
+
+  const sectionCount = Array.isArray(analysisFeatures?.sections)
+    ? `${analysisFeatures.sections.length} detected`
+    : "0 detected";
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -279,7 +319,9 @@ export default function Home() {
 
     if (metadataError || !uploadRecord) {
       setUploadStatus("error");
-      setUploadMessage(metadataError?.message ?? "Upload metadata was not saved.");
+      setUploadMessage(
+        metadataError?.message ?? "Upload metadata was not saved.",
+      );
       return;
     }
 
@@ -499,6 +541,10 @@ export default function Home() {
                         ["Channels", channels],
                         ["Bitrate", bitrate],
                         ["Source", fileSource],
+                        ["Tempo", tempo],
+                        ["Estimated key", estimatedKey],
+                        ["Beats", beatCount],
+                        ["Sections", sectionCount],
                         [
                           "Detected key",
                           analysisResult.chord_draft?.detected_key ??
@@ -567,7 +613,9 @@ export default function Home() {
                       disabled={uploadStatus === "uploading"}
                       className="w-full rounded-full bg-[#38C172] px-4 py-2 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
-                      {uploadStatus === "uploading" ? "Uploading..." : "Upload file"}
+                      {uploadStatus === "uploading"
+                        ? "Uploading..."
+                        : "Upload file"}
                     </button>
                   )}
 
