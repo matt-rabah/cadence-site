@@ -16,6 +16,8 @@ type AnalysisWarning = {
 type FileMetadata = {
   file_name: string;
   file_type: string | null;
+  codec: string | null;
+  container: string | null;
   file_size_bytes: number | null;
   file_size_mb: number | null;
   duration_seconds: number | null;
@@ -154,6 +156,8 @@ export default function Home() {
     "";
 
   const fileType = fileMetadata?.file_type || "Unknown";
+  const codec = fileMetadata?.codec || "Unknown";
+  const container = fileMetadata?.container || "Unknown";
   const fileSize =
     typeof fileMetadata?.file_size_mb === "number"
       ? `${fileMetadata.file_size_mb} MB`
@@ -486,6 +490,8 @@ export default function Home() {
                     <div className="mt-4 grid gap-2 text-sm">
                       {[
                         ["File type", fileType],
+                        ["Codec", codec],
+                        ["Container", container],
                         ["File size", fileSize],
                         ["Duration", duration],
                         ["Sample rate", sampleRate],

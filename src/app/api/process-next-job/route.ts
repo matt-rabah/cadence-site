@@ -13,6 +13,8 @@ type AudioTechnicalMetadata = {
   bits_per_sample: number | null;
   number_of_channels: number | null;
   bitrate_bps: number | null;
+  codec: string | null;
+  container: string | null;
 };
 
 function bytesToMegabytes(bytes: number | null) {
@@ -21,6 +23,66 @@ function bytesToMegabytes(bytes: number | null) {
   }
 
   return Number((bytes / 1024 / 1024).toFixed(2));
+}
+
+function normalizeContainer(container: string | undefined) {
+  if (!container) {
+    return null;
+  }
+
+  const normalized = container.toLowerCase();
+
+  if (normalized.includes("wave") || normalized.includes("wav")) {
+    return "WAV";
+  }
+
+  if (normalized.includes("flac")) {
+    return "FLAC";
+  }
+
+  if (normalized.includes("mpeg")) {
+    return "MP3";
+  }
+
+  if (normalized.includes("mp4") || normalized.includes("m4a")) {
+    return "M4A";
+  }
+
+  if (normalized.includes("ogg")) {
+    return "OGG";
+  }
+
+  return container;
+}
+
+function normalizeCodec(codec: string | undefined) {
+  if (!codec) {
+    return null;
+  }
+
+  const normalized = codec.toLowerCase();
+
+  if (normalized.includes("pcm")) {
+    return "PCM";
+  }
+
+  if (normalized.includes("flac")) {
+    return "FLAC";
+  }
+
+  if (normalized.includes("mpeg") || normalized.includes("mp3")) {
+    return "MP3";
+  }
+
+  if (normalized.includes("aac")) {
+    return "AAC";
+  }
+
+  if (normalized.includes("alac")) {
+    return "ALAC";
+  }
+
+  return codec;
 }
 
 async function getAudioTechnicalMetadata(
@@ -32,6 +94,8 @@ async function getAudioTechnicalMetadata(
     bits_per_sample: null,
     number_of_channels: null,
     bitrate_bps: null,
+    codec: null,
+    container: null,
   };
 
   const { data: fileBlob, error: downloadError } = await supabase.storage
@@ -69,6 +133,8 @@ async function getAudioTechnicalMetadata(
         typeof metadata.format.bitrate === "number"
           ? Math.round(metadata.format.bitrate)
           : null,
+      codec: normalizeCodec(metadata.format.codec),
+      container: normalizeContainer(metadata.format.container),
     };
   } catch {
     return fallback;
@@ -158,6 +224,8 @@ export async function POST(request: NextRequest) {
     file_metadata: {
       file_name: uploadRecord.file_name,
       file_type: uploadRecord.file_type,
+      codec: audioMetadata.codec,
+      container: audioMetadata.container,
       file_size_bytes: uploadRecord.file_size_bytes,
       file_size_mb: bytesToMegabytes(uploadRecord.file_size_bytes),
       duration_seconds: audioMetadata.duration_seconds,

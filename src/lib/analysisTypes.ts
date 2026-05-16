@@ -7,6 +7,8 @@ export type AnalysisWarning = {
 export type FileMetadata = {
   file_name: string;
   file_type: string | null;
+  codec: string | null;
+  container: string | null;
   file_size_bytes: number | null;
   file_size_mb: number | null;
   duration_seconds: number | null;
