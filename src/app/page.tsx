@@ -455,6 +455,13 @@ export default function Home() {
 
   const sectionSummary = formatSection(firstGeneratedSection);
 
+  const assumptionStatusItems = [
+    ["Tempo", typeof analysisFeatures?.tempo_bpm === "number" ? "Estimated" : "Not implemented"],
+    ["Meter", analysisFeatures?.meter ? "Assumed" : "Not implemented"],
+    ["Chords", chordBars.length > 0 ? "Placeholder" : "Not generated"],
+    ["Key", analysisFeatures?.estimated_key ? "Estimated" : "Not implemented"],
+  ];
+
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -846,6 +853,35 @@ export default function Home() {
 
                 {analysisResult && (
                   <div className="mt-5 rounded-2xl border border-[#38C172]/20 bg-[#38C172]/[0.04] p-4 text-left">
+                    <div className="mb-4 rounded-2xl border border-white/10 bg-[#0A0C10]/35 p-4">
+                      <div className="flex items-center justify-between gap-4">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#38C172]">
+                          Assumption status
+                        </p>
+
+                        <p className="text-xs font-semibold text-[#F4F5F7]/45">
+                          Demo trust layer
+                        </p>
+                      </div>
+
+                      <div className="mt-4 grid grid-cols-2 gap-2">
+                        {assumptionStatusItems.map(([label, value]) => (
+                          <div
+                            key={label}
+                            className="rounded-xl border border-white/8 bg-white/[0.035] px-3 py-2"
+                          >
+                            <p className="text-[11px] text-[#F4F5F7]/40">
+                              {label}
+                            </p>
+
+                            <p className="mt-1 text-sm font-bold text-[#F4F5F7]/85">
+                              {value}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
                     <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#38C172]">
                       Placeholder result
                     </p>
