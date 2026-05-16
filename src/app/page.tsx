@@ -25,6 +25,20 @@ type AnalysisFeatureWarning = {
   severity: "info" | "warning" | "error";
 };
 
+type KnownSetup = {
+  capo_fret: number | null;
+  tuning: string | null;
+  source: "user_provided" | "not_provided";
+};
+
+type KeyInterpretation = {
+  sounding_key: string | null;
+  played_shape_key: string | null;
+  capo_fret: number | null;
+  tuning: string | null;
+  note: string;
+};
+
 type BeatMarker = {
   index: number;
   time_seconds: number;
@@ -58,6 +72,25 @@ type MeterEstimate = {
   note: string;
 };
 
+type HarmonicKeyCandidate = {
+  key: string;
+  mode: "major" | "minor";
+  tonic: string;
+  score: number;
+};
+
+type HarmonicAnalysis = {
+  version: "0.1";
+  source: "wav_pcm_chroma_v1" | "not_available";
+  estimated_key: string | null;
+  estimated_mode: "major" | "minor" | null;
+  key_confidence: number | null;
+  chroma: number[];
+  candidates: HarmonicKeyCandidate[];
+  note: string;
+  warnings: AnalysisFeatureWarning[];
+};
+
 type AnalysisFeatures = {
   version: "0.1";
   tempo_bpm: number | null;
@@ -67,6 +100,9 @@ type AnalysisFeatures = {
   meter: MeterEstimate;
   estimated_key: string | null;
   key_confidence: number | null;
+  known_setup?: KnownSetup;
+  key_interpretation?: KeyInterpretation;
+  harmonic_analysis?: HarmonicAnalysis;
   beats: BeatMarker[];
   bars: BarMarker[];
   sections: SectionMarker[];
@@ -141,6 +177,17 @@ const chartExportNotes = [
   "This export uses a placeholder chord progression.",
   "Timing is generated from normalized tempo, not real beat/downbeat detection.",
   "Chord extraction, section detection, and key detection are not implemented yet.",
+];
+
+const capoOptions = Array.from({ length: 13 }, (_, index) => index);
+
+const tuningOptions = [
+  "Standard",
+  "Half-step down",
+  "Whole-step down",
+  "Drop D",
+  "Open G",
+  "Open D",
 ];
 
 function formatDuration(seconds: number | null | undefined) {
@@ -221,6 +268,34 @@ function formatChordTime(seconds: number | null | undefined) {
   const remainingSeconds = wholeSeconds % 60;
 
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
+
+function formatCapoValue(capoFret: number | null | undefined) {
+  if (typeof capoFret !== "number") {
+    return "Not provided";
+  }
+
+  if (capoFret === 0) {
+    return "No capo";
+  }
+
+  return `Capo ${capoFret}`;
+}
+
+function formatConfidence(confidence: number | null | undefined) {
+  if (typeof confidence !== "number" || Number.isNaN(confidence)) {
+    return "Unknown";
+  }
+
+  if (confidence >= 0.08) {
+    return "High";
+  }
+
+  if (confidence >= 0.035) {
+    return "Medium";
+  }
+
+  return "Low";
 }
 
 function buildPlainTextChart(chordDraft: AnalysisChordDraft | null) {
@@ -348,6 +423,8 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [knownCapoFret, setKnownCapoFret] = useState("4");
+  const [knownTuning, setKnownTuning] = useState("Standard");
   const [waitlistStatus, setWaitlistStatus] =
     useState<WaitlistStatus>("idle");
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
@@ -370,6 +447,8 @@ export default function Home() {
   const fileMetadata = analysisResult?.chord_draft?.file_metadata;
   const analysisFeatures = analysisResult?.analysis_features;
   const firstGeneratedSection = analysisFeatures?.sections?.[0];
+  const knownSetup = analysisFeatures?.known_setup;
+  const keyInterpretation = analysisFeatures?.key_interpretation;
 
   const chordBars = firstChordSection?.bars ?? [];
   const chartPreviewBars = chordBars.slice(0, 16);
@@ -414,14 +493,7 @@ export default function Home() {
       ? `${Math.round(analysisFeatures.raw_tempo_bpm)} BPM`
       : "Not implemented";
 
-  const tempoEvidence =
-    typeof analysisFeatures?.tempo_confidence === "number"
-      ? analysisFeatures.tempo_confidence >= 0.08
-        ? "High"
-        : analysisFeatures.tempo_confidence >= 0.035
-          ? "Medium"
-          : "Low"
-      : "Unknown";
+  const tempoEvidence = formatConfidence(analysisFeatures?.tempo_confidence);
 
   const tempoStatus =
     analysisFeatures?.tempo_note ??
@@ -440,6 +512,15 @@ export default function Home() {
     "No meter note";
 
   const estimatedKey = analysisFeatures?.estimated_key ?? "Not implemented";
+  const keyEvidence = formatConfidence(analysisFeatures?.key_confidence);
+  const knownCapoLabel = formatCapoValue(knownSetup?.capo_fret);
+  const knownTuningLabel = knownSetup?.tuning ?? "Not provided";
+  const soundingKey =
+    keyInterpretation?.sounding_key ??
+    analysisFeatures?.estimated_key ??
+    "Not implemented";
+  const playedShapeKey =
+    keyInterpretation?.played_shape_key ?? "Not derived";
 
   const beatCount = Array.isArray(analysisFeatures?.beats)
     ? `${analysisFeatures.beats.length} detected`
@@ -456,10 +537,20 @@ export default function Home() {
   const sectionSummary = formatSection(firstGeneratedSection);
 
   const assumptionStatusItems = [
-    ["Tempo", typeof analysisFeatures?.tempo_bpm === "number" ? "Estimated" : "Not implemented"],
+    [
+      "Tempo",
+      typeof analysisFeatures?.tempo_bpm === "number"
+        ? "Estimated"
+        : "Not implemented",
+    ],
     ["Meter", analysisFeatures?.meter ? "Assumed" : "Not implemented"],
     ["Chords", chordBars.length > 0 ? "Placeholder" : "Not generated"],
-    ["Key", analysisFeatures?.estimated_key ? "Estimated" : "Not implemented"],
+    [
+      "Capo",
+      knownSetup?.capo_fret !== null && typeof knownSetup?.capo_fret === "number"
+        ? "User provided"
+        : "Not provided",
+    ],
   ];
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
@@ -622,6 +713,8 @@ export default function Home() {
       },
       body: JSON.stringify({
         jobId: analysisJobId,
+        knownCapoFret,
+        knownTuning,
       }),
     });
 
@@ -815,7 +908,7 @@ export default function Home() {
                   {analysisCompleted
                     ? "Cadence has read the stored placeholder result back from Supabase."
                     : hasQueuedJob
-                      ? "Cadence has created the analysis job. Run the placeholder processor to complete the demo loop."
+                      ? "Cadence has created the analysis job. Confirm known setup details before running the placeholder processor."
                       : hasSelectedFile
                         ? "Ready to upload this file and create an analysis job."
                         : "Cadence analyzes setup assumptions first, then helps turn the result into a playable chart draft."}
@@ -851,6 +944,68 @@ export default function Home() {
                   </div>
                 )}
 
+                {hasQueuedJob && !analysisCompleted && (
+                  <div className="mt-5 rounded-2xl border border-[#38C172]/20 bg-[#38C172]/[0.04] p-4 text-left">
+                    <div className="flex items-center justify-between gap-4">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#38C172]">
+                        Known setup
+                      </p>
+
+                      <p className="text-xs font-semibold text-[#F4F5F7]/45">
+                        User-provided
+                      </p>
+                    </div>
+
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <label className="block">
+                        <span className="mb-2 block text-xs font-semibold text-[#F4F5F7]/50">
+                          Capo
+                        </span>
+
+                        <select
+                          value={knownCapoFret}
+                          onChange={(event) =>
+                            setKnownCapoFret(event.target.value)
+                          }
+                          disabled={analysisStatus === "processing"}
+                          className="w-full rounded-2xl border border-white/10 bg-[#0A0C10]/60 px-4 py-3 text-sm font-semibold text-[#F4F5F7] outline-none focus:border-[#38C172]/60 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {capoOptions.map((capoFret) => (
+                            <option key={capoFret} value={capoFret}>
+                              {capoFret === 0 ? "No capo" : `Capo ${capoFret}`}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="block">
+                        <span className="mb-2 block text-xs font-semibold text-[#F4F5F7]/50">
+                          Tuning
+                        </span>
+
+                        <select
+                          value={knownTuning}
+                          onChange={(event) => setKnownTuning(event.target.value)}
+                          disabled={analysisStatus === "processing"}
+                          className="w-full rounded-2xl border border-white/10 bg-[#0A0C10]/60 px-4 py-3 text-sm font-semibold text-[#F4F5F7] outline-none focus:border-[#38C172]/60 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {tuningOptions.map((tuning) => (
+                            <option key={tuning} value={tuning}>
+                              {tuning}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+
+                    <p className="mt-3 text-xs leading-relaxed text-[#F4F5F7]/45">
+                      These values are treated as known facts, not detected
+                      outputs. Cadence uses them to translate sounding key into
+                      played-shape key.
+                    </p>
+                  </div>
+                )}
+
                 {analysisResult && (
                   <div className="mt-5 rounded-2xl border border-[#38C172]/20 bg-[#38C172]/[0.04] p-4 text-left">
                     <div className="mb-4 rounded-2xl border border-white/10 bg-[#0A0C10]/35 p-4">
@@ -882,6 +1037,43 @@ export default function Home() {
                       </div>
                     </div>
 
+                    <div className="mb-4 rounded-2xl border border-white/10 bg-[#0A0C10]/35 p-4">
+                      <div className="flex items-center justify-between gap-4">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#38C172]">
+                          Playable interpretation
+                        </p>
+
+                        <p className="text-xs font-semibold text-[#F4F5F7]/45">
+                          Capo-aware
+                        </p>
+                      </div>
+
+                      <div className="mt-4 grid gap-2 text-sm">
+                        {[
+                          ["Sounding key", soundingKey],
+                          ["Known capo", knownCapoLabel],
+                          ["Known tuning", knownTuningLabel],
+                          ["Played-shape key", playedShapeKey],
+                        ].map(([label, value]) => (
+                          <div
+                            key={label}
+                            className="flex items-center justify-between gap-4 rounded-xl border border-white/8 bg-white/[0.035] px-3 py-2"
+                          >
+                            <span className="text-[#F4F5F7]/45">{label}</span>
+                            <span className="text-right font-semibold text-[#F4F5F7]/85">
+                              {value}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {keyInterpretation?.note && (
+                        <p className="mt-3 text-xs leading-relaxed text-[#F4F5F7]/45">
+                          {keyInterpretation.note}
+                        </p>
+                      )}
+                    </div>
+
                     <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#38C172]">
                       Placeholder result
                     </p>
@@ -909,6 +1101,11 @@ export default function Home() {
                         ["Meter", meter],
                         ["Meter status", meterStatus],
                         ["Estimated key", estimatedKey],
+                        ["Key evidence", keyEvidence],
+                        ["Sounding key", soundingKey],
+                        ["Known capo", knownCapoLabel],
+                        ["Known tuning", knownTuningLabel],
+                        ["Played-shape key", playedShapeKey],
                         ["Beats", beatCount],
                         ["Bars", barCount],
                         ["Sections", sectionCount],
