@@ -1,6 +1,8 @@
 import { getAudioTechnicalMetadata } from "@/lib/audioAnalyzer";
+import { buildPlaceholderAnalysisFeatures } from "@/lib/analysisFeatures";
 import { buildPlaceholderChordDraft } from "@/lib/placeholderAnalysis";
 import { AnalysisChordDraft } from "@/lib/analysisTypes";
+import { AnalysisFeatures } from "@/lib/analysisFeatures";
 
 type UploadRecordForAnalysis = {
   file_name: string;
@@ -10,15 +12,27 @@ type UploadRecordForAnalysis = {
   source: string | null;
 };
 
+export type AnalysisEngineResult = {
+  chordDraft: AnalysisChordDraft;
+  analysisFeatures: AnalysisFeatures;
+};
+
 export async function runAnalysis({
   uploadRecord,
 }: {
   uploadRecord: UploadRecordForAnalysis;
-}): Promise<AnalysisChordDraft> {
+}): Promise<AnalysisEngineResult> {
   const audioMetadata = await getAudioTechnicalMetadata(uploadRecord.file_path);
 
-  return buildPlaceholderChordDraft({
+  const chordDraft = buildPlaceholderChordDraft({
     uploadRecord,
     audioMetadata,
   });
+
+  const analysisFeatures = buildPlaceholderAnalysisFeatures();
+
+  return {
+    chordDraft,
+    analysisFeatures,
+  };
 }

@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const placeholderChordDraft = await runAnalysis({
+  const { chordDraft, analysisFeatures } = await runAnalysis({
     uploadRecord,
   });
 
@@ -88,13 +88,16 @@ export async function POST(request: NextRequest) {
     .from("analysis_results")
     .insert({
       analysis_job_id: job.id,
-      summary: placeholderChordDraft.summary,
-      detected_key: placeholderChordDraft.detected_key,
-      likely_capo: placeholderChordDraft.likely_capo,
-      likely_tuning: placeholderChordDraft.likely_tuning,
-      chord_draft: placeholderChordDraft,
+      summary: chordDraft.summary,
+      detected_key: chordDraft.detected_key,
+      likely_capo: chordDraft.likely_capo,
+      likely_tuning: chordDraft.likely_tuning,
+      chord_draft: chordDraft,
+      analysis_features: analysisFeatures,
     })
-    .select("id, summary, detected_key, likely_capo, likely_tuning, chord_draft")
+    .select(
+      "id, summary, detected_key, likely_capo, likely_tuning, chord_draft, analysis_features",
+    )
     .single();
 
   if (resultError || !resultRecord) {
