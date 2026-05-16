@@ -7,6 +7,21 @@ type WaitlistStatus = "idle" | "loading" | "success" | "duplicate" | "error";
 type UploadStatus = "idle" | "selected" | "uploading" | "uploaded" | "error";
 type AnalysisStatus = "idle" | "queued" | "processing" | "completed" | "error";
 
+type ChordDraftItem = {
+  section?: string;
+  chords?: string[];
+  note?: string;
+};
+
+type AnalysisResult = {
+  id: string;
+  summary: string | null;
+  detected_key: string | null;
+  likely_capo: string | null;
+  likely_tuning: string | null;
+  chord_draft: ChordDraftItem[] | null;
+};
+
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -21,11 +36,15 @@ export default function Home() {
   const [uploadMessage, setUploadMessage] = useState("");
   const [analysisMessage, setAnalysisMessage] = useState("");
   const [analysisJobId, setAnalysisJobId] = useState("");
+  const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(
+    null,
+  );
 
   const hasSelectedFile = Boolean(selectedFile);
   const selectedFileName = selectedFile?.name ?? "";
   const hasQueuedJob = uploadStatus === "uploaded" && Boolean(analysisJobId);
   const analysisCompleted = analysisStatus === "completed";
+  const firstChordDraft = analysisResult?.chord_draft?.[0];
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -80,6 +99,7 @@ export default function Home() {
       setUploadMessage("");
       setAnalysisMessage("");
       setAnalysisJobId("");
+      setAnalysisResult(null);
       return;
     }
 
@@ -89,6 +109,7 @@ export default function Home() {
     setUploadMessage("");
     setAnalysisMessage("");
     setAnalysisJobId("");
+    setAnalysisResult(null);
   }
 
   async function handleUploadAudio() {
@@ -103,6 +124,7 @@ export default function Home() {
     setUploadMessage("");
     setAnalysisMessage("");
     setAnalysisJobId("");
+    setAnalysisResult(null);
 
     const safeFileName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
     const filePath = `homepage/${crypto.randomUUID()}-${safeFileName}`;
@@ -182,14 +204,16 @@ export default function Home() {
     const result = (await response.json()) as {
       ok: boolean;
       message?: string;
+      result?: AnalysisResult;
     };
 
-    if (!response.ok || !result.ok) {
+    if (!response.ok || !result.ok || !result.result) {
       setAnalysisStatus("error");
       setAnalysisMessage(result.message ?? "Placeholder analysis failed.");
       return;
     }
 
+    setAnalysisResult(result.result);
     setAnalysisStatus("completed");
     setAnalysisMessage("Analysis complete. Placeholder result ready.");
   }
@@ -292,7 +316,7 @@ export default function Home() {
 
                 <p className="mt-2 text-sm leading-relaxed text-[#F4F5F7]/45">
                   {analysisCompleted
-                    ? "Cadence has completed the placeholder analysis path. Real chord interpretation comes next."
+                    ? "Cadence has read the stored placeholder result back from Supabase."
                     : hasQueuedJob
                       ? "Cadence has created the analysis job. Run the placeholder processor to complete the demo loop."
                       : hasSelectedFile
@@ -327,6 +351,49 @@ export default function Home() {
                         </span>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {analysisResult && (
+                  <div className="mt-5 rounded-2xl border border-[#38C172]/20 bg-[#38C172]/[0.04] p-4 text-left">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#38C172]">
+                      Placeholder result
+                    </p>
+
+                    <p className="mt-3 text-sm leading-relaxed text-[#F4F5F7]/65">
+                      {analysisResult.summary}
+                    </p>
+
+                    <div className="mt-4 grid gap-2 text-sm">
+                      {[
+                        ["Detected key", analysisResult.detected_key ?? "Pending"],
+                        ["Likely capo", analysisResult.likely_capo ?? "Pending"],
+                        [
+                          "Likely tuning",
+                          analysisResult.likely_tuning ?? "Pending",
+                        ],
+                        [
+                          "Draft chords",
+                          firstChordDraft?.chords?.join(" · ") ?? "Pending",
+                        ],
+                      ].map(([label, value]) => (
+                        <div
+                          key={label}
+                          className="flex items-center justify-between gap-4 rounded-xl border border-white/8 bg-white/[0.035] px-3 py-2"
+                        >
+                          <span className="text-[#F4F5F7]/45">{label}</span>
+                          <span className="text-right font-semibold text-[#F4F5F7]/85">
+                            {value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {firstChordDraft?.note && (
+                      <p className="mt-3 text-xs leading-relaxed text-[#F4F5F7]/45">
+                        {firstChordDraft.note}
+                      </p>
+                    )}
                   </div>
                 )}
 

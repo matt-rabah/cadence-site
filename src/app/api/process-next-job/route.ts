@@ -32,7 +32,6 @@ export async function POST(request: NextRequest) {
   }
 
   const { data: jobs, error: jobFetchError } = await jobQuery;
-
   const job = jobs?.[0];
 
   if (jobFetchError || !job) {
@@ -62,35 +61,39 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { error: resultError } = await supabase.from("analysis_results").insert({
-    analysis_job_id: job.id,
-    summary:
-      "Placeholder analysis result. Real chord interpretation has not been implemented yet.",
-    detected_key: "Pending",
-    likely_capo: "Pending",
-    likely_tuning: "Pending",
-    chord_draft: [
-      {
-        section: "Demo",
-        chords: ["G", "D", "Em", "C"],
-        note: "Placeholder progression only.",
-      },
-    ],
-  });
+  const { data: resultRecord, error: resultError } = await supabase
+    .from("analysis_results")
+    .insert({
+      analysis_job_id: job.id,
+      summary:
+        "Placeholder analysis result. Real chord interpretation has not been implemented yet.",
+      detected_key: "Pending",
+      likely_capo: "Pending",
+      likely_tuning: "Pending",
+      chord_draft: [
+        {
+          section: "Demo",
+          chords: ["G", "D", "Em", "C"],
+          note: "Placeholder progression only.",
+        },
+      ],
+    })
+    .select("id, summary, detected_key, likely_capo, likely_tuning, chord_draft")
+    .single();
 
-  if (resultError) {
+  if (resultError || !resultRecord) {
     await supabase
       .from("analysis_jobs")
       .update({
         status: "error",
-        error_message: resultError.message,
+        error_message: resultError?.message ?? "Analysis result was not created.",
       })
       .eq("id", job.id);
 
     return NextResponse.json(
       {
         ok: false,
-        message: resultError.message,
+        message: resultError?.message ?? "Analysis result was not created.",
       },
       { status: 500 },
     );
@@ -115,5 +118,6 @@ export async function POST(request: NextRequest) {
     ok: true,
     message: "Queued job processed with placeholder result.",
     jobId: job.id,
+    result: resultRecord,
   });
 }
