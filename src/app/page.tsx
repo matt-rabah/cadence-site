@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 type WaitlistStatus = "idle" | "loading" | "success" | "duplicate" | "error";
 type UploadStatus = "idle" | "selected" | "uploading" | "uploaded" | "error";
 type AnalysisStatus = "idle" | "queued" | "processing" | "completed" | "error";
+type ExportStatus = "idle" | "copied" | "downloaded" | "error";
 
 type AnalysisWarning = {
   code: string;
@@ -201,6 +202,45 @@ function formatChordTime(seconds: number | null | undefined) {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 }
 
+function buildPlainTextChart(chordDraft: AnalysisChordDraft | null) {
+  const section = chordDraft?.sections?.[0];
+
+  if (!section || section.bars.length === 0) {
+    return "";
+  }
+
+  const fileName = chordDraft.file_metadata.file_name;
+  const lines: string[] = [];
+
+  lines.push(`Cadence placeholder chart`);
+  lines.push(`File: ${fileName}`);
+  lines.push(`Section: ${section.name}`);
+  lines.push("");
+
+  for (let index = 0; index < section.bars.length; index += 4) {
+    const barGroup = section.bars.slice(index, index + 4);
+    const row = barGroup
+      .map((bar) => `${bar.bar}. ${bar.sounding_chord}`)
+      .join("    ");
+
+    lines.push(row);
+  }
+
+  lines.push("");
+  lines.push(
+    "Note: Placeholder progression only. Real chord extraction has not been implemented yet.",
+  );
+
+  return lines.join("\n");
+}
+
+function buildSafeDownloadFileName(fileName: string | null | undefined) {
+  const baseName = fileName?.replace(/\.[^/.]+$/, "") || "cadence-chart";
+  const safeBaseName = baseName.replace(/[^a-zA-Z0-9._-]/g, "-");
+
+  return `${safeBaseName}-cadence-placeholder-chart.json`;
+}
+
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -212,6 +252,7 @@ export default function Home() {
   const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
   const [analysisStatus, setAnalysisStatus] =
     useState<AnalysisStatus>("idle");
+  const [exportStatus, setExportStatus] = useState<ExportStatus>("idle");
   const [uploadMessage, setUploadMessage] = useState("");
   const [analysisMessage, setAnalysisMessage] = useState("");
   const [analysisJobId, setAnalysisJobId] = useState("");
@@ -363,6 +404,7 @@ export default function Home() {
       setSelectedFile(null);
       setUploadStatus("idle");
       setAnalysisStatus("idle");
+      setExportStatus("idle");
       setUploadMessage("");
       setAnalysisMessage("");
       setAnalysisJobId("");
@@ -373,6 +415,7 @@ export default function Home() {
     setSelectedFile(file);
     setUploadStatus("selected");
     setAnalysisStatus("idle");
+    setExportStatus("idle");
     setUploadMessage("");
     setAnalysisMessage("");
     setAnalysisJobId("");
@@ -388,6 +431,7 @@ export default function Home() {
 
     setUploadStatus("uploading");
     setAnalysisStatus("idle");
+    setExportStatus("idle");
     setUploadMessage("");
     setAnalysisMessage("");
     setAnalysisJobId("");
@@ -460,6 +504,7 @@ export default function Home() {
     }
 
     setAnalysisStatus("processing");
+    setExportStatus("idle");
     setAnalysisMessage("Running placeholder analysis...");
 
     const response = await fetch("/api/process-next-job", {
@@ -487,6 +532,58 @@ export default function Home() {
     setAnalysisResult(result.result);
     setAnalysisStatus("completed");
     setAnalysisMessage("Analysis complete. Placeholder result ready.");
+  }
+
+  async function handleCopyChart() {
+    const plainTextChart = buildPlainTextChart(
+      analysisResult?.chord_draft ?? null,
+    );
+
+    if (!plainTextChart) {
+      setExportStatus("error");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(plainTextChart);
+      setExportStatus("copied");
+    } catch {
+      setExportStatus("error");
+    }
+  }
+
+  function handleDownloadJson() {
+    if (!analysisResult?.chord_draft) {
+      setExportStatus("error");
+      return;
+    }
+
+    const exportPayload = {
+      export_version: "0.1",
+      export_type: "cadence_placeholder_chart",
+      generated_at: new Date().toISOString(),
+      analysis_result_id: analysisResult.id,
+      chord_draft: analysisResult.chord_draft,
+      analysis_features: analysisResult.analysis_features,
+    };
+
+    const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {
+      type: "application/json",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+
+    anchor.href = url;
+    anchor.download = buildSafeDownloadFileName(
+      analysisResult.chord_draft.file_metadata.file_name,
+    );
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    URL.revokeObjectURL(url);
+    setExportStatus("downloaded");
   }
 
   return (
@@ -724,6 +821,53 @@ export default function Home() {
                               </p>
                             </div>
                           ))}
+                        </div>
+
+                        <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.025] p-4">
+                          <div className="flex items-center justify-between gap-4">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#38C172]">
+                              Export
+                            </p>
+
+                            <p className="text-xs font-semibold text-[#F4F5F7]/45">
+                              Placeholder chart
+                            </p>
+                          </div>
+
+                          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                            <button
+                              type="button"
+                              onClick={handleCopyChart}
+                              className="rounded-full border border-[#38C172]/35 bg-[#38C172]/10 px-4 py-2 text-sm font-bold text-[#38C172] transition hover:bg-[#38C172]/15"
+                            >
+                              Copy chart
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={handleDownloadJson}
+                              className="rounded-full border border-white/12 bg-white/[0.04] px-4 py-2 text-sm font-bold text-[#F4F5F7]/80 transition hover:bg-white/[0.08]"
+                            >
+                              Download JSON
+                            </button>
+                          </div>
+
+                          {exportStatus !== "idle" && (
+                            <p
+                              className={`mt-3 text-xs font-semibold ${
+                                exportStatus === "error"
+                                  ? "text-[#B9782A]"
+                                  : "text-[#38C172]"
+                              }`}
+                            >
+                              {exportStatus === "copied" &&
+                                "Chart copied to clipboard."}
+                              {exportStatus === "downloaded" &&
+                                "JSON export downloaded."}
+                              {exportStatus === "error" &&
+                                "Export failed. Try again."}
+                            </p>
+                          )}
                         </div>
                       </div>
                     )}
