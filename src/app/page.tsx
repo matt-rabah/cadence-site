@@ -13,6 +13,14 @@ type AnalysisWarning = {
   severity: "info" | "warning" | "error";
 };
 
+type FileMetadata = {
+  file_name: string;
+  file_type: string | null;
+  file_size_bytes: number | null;
+  file_size_mb: number | null;
+  source: string | null;
+};
+
 type ChordBar = {
   bar: number;
   start_time_seconds: number | null;
@@ -31,6 +39,7 @@ type ChordSection = {
 type AnalysisChordDraft = {
   version: "0.1";
   summary: string;
+  file_metadata: FileMetadata;
   detected_key: string | null;
   likely_capo: string | null;
   likely_tuning: string | null;
@@ -74,6 +83,8 @@ export default function Home() {
   const analysisCompleted = analysisStatus === "completed";
 
   const firstChordSection = analysisResult?.chord_draft?.sections?.[0];
+  const fileMetadata = analysisResult?.chord_draft?.file_metadata;
+
   const draftChords =
     firstChordSection?.bars
       ?.map((bar) => bar.sounding_chord)
@@ -84,6 +95,13 @@ export default function Home() {
     analysisResult?.chord_draft?.warnings?.[0]?.message ??
     analysisResult?.chord_draft?.timing_notes?.[0] ??
     "";
+
+  const fileType = fileMetadata?.file_type || "Unknown";
+  const fileSize =
+    typeof fileMetadata?.file_size_mb === "number"
+      ? `${fileMetadata.file_size_mb} MB`
+      : "Unknown";
+  const fileSource = fileMetadata?.source || "Unknown";
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -405,6 +423,9 @@ export default function Home() {
 
                     <div className="mt-4 grid gap-2 text-sm">
                       {[
+                        ["File type", fileType],
+                        ["File size", fileSize],
+                        ["Source", fileSource],
                         [
                           "Detected key",
                           analysisResult.chord_draft?.detected_key ??
