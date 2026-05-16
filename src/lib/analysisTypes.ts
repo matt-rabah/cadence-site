@@ -4,6 +4,12 @@ export type AnalysisWarning = {
   severity: "info" | "warning" | "error";
 };
 
+export type AnalysisFeatureWarning = {
+  code: string;
+  message: string;
+  severity: "info" | "warning" | "error";
+};
+
 export type FileMetadata = {
   file_name: string;
   file_type: string | null;
@@ -17,6 +23,74 @@ export type FileMetadata = {
   number_of_channels: number | null;
   bitrate_bps: number | null;
   source: string | null;
+};
+
+export type BeatMarker = {
+  index: number;
+  time_seconds: number;
+  confidence: number | null;
+};
+
+export type BarMarker = {
+  index: number;
+  start_time_seconds: number;
+  end_time_seconds: number | null;
+  start_beat_index: number;
+  end_beat_index: number;
+  beats_per_bar: number;
+  confidence: number | null;
+};
+
+export type SectionMarker = {
+  name: string;
+  start_bar: number;
+  end_bar: number;
+  start_time_seconds: number;
+  end_time_seconds: number | null;
+  source: "generated";
+  confidence: number | null;
+};
+
+export type MeterEstimate = {
+  beats_per_bar: number;
+  beat_unit: number;
+  source: "assumed";
+  note: string;
+};
+
+export type HarmonicKeyCandidate = {
+  key: string;
+  mode: "major" | "minor";
+  tonic: string;
+  score: number;
+};
+
+export type HarmonicAnalysis = {
+  version: "0.1";
+  source: "wav_pcm_chroma_v1" | "not_available";
+  estimated_key: string | null;
+  estimated_mode: "major" | "minor" | null;
+  key_confidence: number | null;
+  chroma: number[];
+  candidates: HarmonicKeyCandidate[];
+  note: string;
+  warnings: AnalysisFeatureWarning[];
+};
+
+export type AnalysisFeatures = {
+  version: "0.1";
+  tempo_bpm: number | null;
+  raw_tempo_bpm: number | null;
+  tempo_confidence: number | null;
+  tempo_note: string | null;
+  meter: MeterEstimate;
+  estimated_key: string | null;
+  key_confidence: number | null;
+  harmonic_analysis: HarmonicAnalysis;
+  beats: BeatMarker[];
+  bars: BarMarker[];
+  sections: SectionMarker[];
+  warnings: AnalysisFeatureWarning[];
 };
 
 export type ChordBar = {
@@ -48,6 +122,15 @@ export type AnalysisChordDraft = {
   warnings: AnalysisWarning[];
 };
 
+export type AnalysisResultPayload = {
+  summary: string;
+  detected_key: string | null;
+  likely_capo: string | null;
+  likely_tuning: string | null;
+  chord_draft: AnalysisChordDraft;
+  analysis_features: AnalysisFeatures;
+};
+
 export type ChartExportPayload = {
   export_version: "0.1";
   export_type: "cadence_placeholder_chart";
@@ -55,5 +138,5 @@ export type ChartExportPayload = {
   analysis_result_id: string;
   export_notes: string[];
   chord_draft: AnalysisChordDraft;
-  analysis_features: unknown;
+  analysis_features: AnalysisFeatures | null;
 };
