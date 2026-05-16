@@ -3,17 +3,22 @@
 import { ChangeEvent, FormEvent, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
+type WaitlistStatus = "idle" | "loading" | "success" | "duplicate" | "error";
+type UploadStatus = "idle" | "selected" | "uploading" | "uploaded" | "error";
+
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
-  const [selectedFileName, setSelectedFileName] = useState("");
-  const [status, setStatus] = useState<
-    "idle" | "loading" | "success" | "duplicate" | "error"
-  >("idle");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [waitlistStatus, setWaitlistStatus] =
+    useState<WaitlistStatus>("idle");
+  const [uploadStatus, setUploadStatus] = useState<UploadStatus>("idle");
+  const [uploadMessage, setUploadMessage] = useState("");
 
-  const hasSelectedFile = Boolean(selectedFileName);
+  const hasSelectedFile = Boolean(selectedFile);
+  const selectedFileName = selectedFile?.name ?? "";
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -21,18 +26,18 @@ export default function Home() {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (website.trim()) {
-      setStatus("success");
+      setWaitlistStatus("success");
       setEmail("");
       setWebsite("");
       return;
     }
 
     if (!normalizedEmail || !normalizedEmail.includes("@")) {
-      setStatus("error");
+      setWaitlistStatus("error");
       return;
     }
 
-    setStatus("loading");
+    setWaitlistStatus("loading");
 
     const { error } = await supabase.from("waitlist").insert({
       email: normalizedEmail,
@@ -40,18 +45,18 @@ export default function Home() {
     });
 
     if (!error) {
-      setStatus("success");
+      setWaitlistStatus("success");
       setEmail("");
       setWebsite("");
       return;
     }
 
     if (error.code === "23505") {
-      setStatus("duplicate");
+      setWaitlistStatus("duplicate");
       return;
     }
 
-    setStatus("error");
+    setWaitlistStatus("error");
   }
 
   function handleChooseAudioClick() {
@@ -62,11 +67,59 @@ export default function Home() {
     const file = event.target.files?.[0];
 
     if (!file) {
-      setSelectedFileName("");
+      setSelectedFile(null);
+      setUploadStatus("idle");
+      setUploadMessage("");
       return;
     }
 
-    setSelectedFileName(file.name);
+    setSelectedFile(file);
+    setUploadStatus("selected");
+    setUploadMessage("");
+  }
+
+  async function handleUploadAudio() {
+    if (!selectedFile) {
+      setUploadStatus("error");
+      setUploadMessage("Choose an audio file first.");
+      return;
+    }
+
+    setUploadStatus("uploading");
+    setUploadMessage("");
+
+    const safeFileName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+    const filePath = `homepage/${crypto.randomUUID()}-${safeFileName}`;
+
+    const { error: storageError } = await supabase.storage
+      .from("audio-uploads")
+      .upload(filePath, selectedFile, {
+        cacheControl: "3600",
+        upsert: false,
+      });
+
+    if (storageError) {
+      setUploadStatus("error");
+      setUploadMessage(storageError.message);
+      return;
+    }
+
+    const { error: metadataError } = await supabase.from("audio_uploads").insert({
+      file_name: selectedFile.name,
+      file_path: filePath,
+      file_type: selectedFile.type || null,
+      file_size_bytes: selectedFile.size,
+      source: "homepage",
+    });
+
+    if (metadataError) {
+      setUploadStatus("error");
+      setUploadMessage(metadataError.message);
+      return;
+    }
+
+    setUploadStatus("uploaded");
+    setUploadMessage("File uploaded. Analysis workflow is next.");
   }
 
   return (
@@ -119,7 +172,11 @@ export default function Home() {
                 </div>
 
                 <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-bold text-[#F4F5F7]/55 sm:text-xs">
-                  {hasSelectedFile ? "File selected" : "No file"}
+                  {uploadStatus === "uploaded"
+                    ? "Uploaded"
+                    : hasSelectedFile
+                      ? "File selected"
+                      : "No file"}
                 </span>
               </div>
 
@@ -142,9 +199,11 @@ export default function Home() {
                 </p>
 
                 <p className="mt-2 text-sm leading-relaxed text-[#F4F5F7]/45">
-                  {hasSelectedFile
-                    ? "This demo shell is ready for the next step: storing the file and creating an analysis job."
-                    : "Cadence analyzes setup assumptions first, then helps turn the result into a playable chart draft."}
+                  {uploadStatus === "uploaded"
+                    ? "The file is stored. The analysis workflow comes next."
+                    : hasSelectedFile
+                      ? "Ready to upload this file and create an upload record."
+                      : "Cadence analyzes setup assumptions first, then helps turn the result into a playable chart draft."}
                 </p>
 
                 <input
@@ -155,26 +214,67 @@ export default function Home() {
                   className="hidden"
                 />
 
-                <button
-                  type="button"
-                  onClick={handleChooseAudioClick}
-                  className="mt-5 w-full rounded-full border border-[#38C172]/35 bg-[#38C172]/10 px-4 py-2 text-sm font-bold text-[#38C172] transition hover:bg-[#38C172]/15 sm:w-auto"
-                >
-                  {hasSelectedFile ? "Choose another file" : "Choose audio"}
-                </button>
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:justify-center">
+                  <button
+                    type="button"
+                    onClick={handleChooseAudioClick}
+                    disabled={uploadStatus === "uploading"}
+                    className="w-full rounded-full border border-[#38C172]/35 bg-[#38C172]/10 px-4 py-2 text-sm font-bold text-[#38C172] transition hover:bg-[#38C172]/15 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  >
+                    {hasSelectedFile ? "Choose another file" : "Choose audio"}
+                  </button>
+
+                  {hasSelectedFile && (
+                    <button
+                      type="button"
+                      onClick={handleUploadAudio}
+                      disabled={uploadStatus === "uploading"}
+                      className="w-full rounded-full bg-[#38C172] px-4 py-2 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                    >
+                      {uploadStatus === "uploading"
+                        ? "Uploading..."
+                        : uploadStatus === "uploaded"
+                          ? "Upload complete"
+                          : "Upload file"}
+                    </button>
+                  )}
+                </div>
+
+                {uploadMessage && (
+                  <p
+                    className={`mt-4 text-sm font-medium ${
+                      uploadStatus === "error"
+                        ? "text-[#B9782A]"
+                        : "text-[#38C172]"
+                    }`}
+                  >
+                    {uploadMessage}
+                  </p>
+                )}
               </div>
 
               <div className="mt-4 space-y-2.5 sm:mt-5 sm:space-y-3">
                 {[
                   [
                     "Setup detection",
-                    hasSelectedFile ? "Ready to inspect" : "Waiting for audio",
+                    uploadStatus === "uploaded"
+                      ? "Stored"
+                      : hasSelectedFile
+                        ? "Ready to inspect"
+                        : "Waiting for audio",
                   ],
                   [
                     "Shape family",
                     hasSelectedFile ? "Pending analysis" : "Not analyzed yet",
                   ],
-                  ["Confidence", hasSelectedFile ? "Ready" : "Pending"],
+                  [
+                    "Confidence",
+                    uploadStatus === "uploaded"
+                      ? "Upload complete"
+                      : hasSelectedFile
+                        ? "Ready"
+                        : "Pending",
+                  ],
                   ["Output", "Playable chart draft"],
                 ].map(([label, value]) => (
                   <div
@@ -280,11 +380,11 @@ export default function Home() {
               id="waitlist-email"
               type="email"
               value={email}
-              disabled={status === "loading"}
+              disabled={waitlistStatus === "loading"}
               onChange={(event) => {
                 setEmail(event.target.value);
-                if (status !== "idle") {
-                  setStatus("idle");
+                if (waitlistStatus !== "idle") {
+                  setWaitlistStatus("idle");
                 }
               }}
               placeholder="Email address"
@@ -309,27 +409,27 @@ export default function Home() {
 
             <button
               type="submit"
-              disabled={status === "loading"}
+              disabled={waitlistStatus === "loading"}
               className="min-h-12 rounded-full bg-[#38C172] px-6 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {status === "loading" ? "Submitting..." : "Request access"}
+              {waitlistStatus === "loading" ? "Submitting..." : "Request access"}
             </button>
           </form>
 
           <div className="mt-4 min-h-6 text-sm font-medium">
-            {status === "success" && (
+            {waitlistStatus === "success" && (
               <p className="text-[#38C172]">
                 You’re on the list. I’ll share updates as Cadence develops.
               </p>
             )}
 
-            {status === "duplicate" && (
+            {waitlistStatus === "duplicate" && (
               <p className="text-[#F4F5F7]/65">
                 That email is already on the waitlist.
               </p>
             )}
 
-            {status === "error" && (
+            {waitlistStatus === "error" && (
               <p className="text-[#B9782A]">
                 Something went wrong. Check the email address and try again.
               </p>
