@@ -25,6 +25,16 @@ type BeatMarker = {
   confidence: number | null;
 };
 
+type BarMarker = {
+  index: number;
+  start_time_seconds: number;
+  end_time_seconds: number | null;
+  start_beat_index: number;
+  end_beat_index: number;
+  beats_per_bar: number;
+  confidence: number | null;
+};
+
 type AnalysisFeatures = {
   version: "0.1";
   tempo_bpm: number | null;
@@ -34,6 +44,7 @@ type AnalysisFeatures = {
   estimated_key: string | null;
   key_confidence: number | null;
   beats: BeatMarker[];
+  bars: BarMarker[];
   sections: [];
   warnings: AnalysisFeatureWarning[];
 };
@@ -227,6 +238,10 @@ export default function Home() {
   const beatCount = Array.isArray(analysisFeatures?.beats)
     ? `${analysisFeatures.beats.length} detected`
     : "0 detected";
+
+  const barCount = Array.isArray(analysisFeatures?.bars)
+    ? `${analysisFeatures.bars.length} generated`
+    : "0 generated";
 
   const sectionCount = Array.isArray(analysisFeatures?.sections)
     ? `${analysisFeatures.sections.length} detected`
@@ -572,6 +587,7 @@ export default function Home() {
                         ["Tempo status", tempoStatus],
                         ["Estimated key", estimatedKey],
                         ["Beats", beatCount],
+                        ["Bars", barCount],
                         ["Sections", sectionCount],
                         [
                           "Detected key",

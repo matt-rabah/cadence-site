@@ -12,6 +12,16 @@ export type BeatMarker = {
   confidence: number | null;
 };
 
+export type BarMarker = {
+  index: number;
+  start_time_seconds: number;
+  end_time_seconds: number | null;
+  start_beat_index: number;
+  end_beat_index: number;
+  beats_per_bar: number;
+  confidence: number | null;
+};
+
 export type AnalysisFeatures = {
   version: "0.1";
   tempo_bpm: number | null;
@@ -21,6 +31,7 @@ export type AnalysisFeatures = {
   estimated_key: string | null;
   key_confidence: number | null;
   beats: BeatMarker[];
+  bars: BarMarker[];
   sections: [];
   warnings: AnalysisFeatureWarning[];
 };
@@ -65,6 +76,57 @@ function buildTempoDerivedBeatGrid({
   return beats;
 }
 
+function buildTempoDerivedBarGrid({
+  beats,
+  durationSeconds,
+  confidence,
+}: {
+  beats: BeatMarker[];
+  durationSeconds: number | null | undefined;
+  confidence: number | null;
+}): BarMarker[] {
+  const beatsPerBar = 4;
+
+  if (
+    beats.length < beatsPerBar ||
+    typeof durationSeconds !== "number" ||
+    Number.isNaN(durationSeconds) ||
+    durationSeconds <= 0
+  ) {
+    return [];
+  }
+
+  const bars: BarMarker[] = [];
+
+  for (
+    let beatStartIndex = 0;
+    beatStartIndex + beatsPerBar - 1 < beats.length;
+    beatStartIndex += beatsPerBar
+  ) {
+    const startBeat = beats[beatStartIndex];
+    const endBeat = beats[beatStartIndex + beatsPerBar - 1];
+    const nextBarStartBeat = beats[beatStartIndex + beatsPerBar];
+
+    if (!startBeat || !endBeat) {
+      continue;
+    }
+
+    bars.push({
+      index: bars.length + 1,
+      start_time_seconds: startBeat.time_seconds,
+      end_time_seconds: nextBarStartBeat
+        ? nextBarStartBeat.time_seconds
+        : Number(durationSeconds.toFixed(3)),
+      start_beat_index: startBeat.index,
+      end_beat_index: endBeat.index,
+      beats_per_bar: beatsPerBar,
+      confidence,
+    });
+  }
+
+  return bars;
+}
+
 export function buildAnalysisFeatures({
   tempoEstimate,
   durationSeconds,
@@ -74,6 +136,12 @@ export function buildAnalysisFeatures({
 }): AnalysisFeatures {
   const beats = buildTempoDerivedBeatGrid({
     tempoBpm: tempoEstimate.tempo_bpm,
+    durationSeconds,
+    confidence: tempoEstimate.tempo_confidence,
+  });
+
+  const bars = buildTempoDerivedBarGrid({
+    beats,
     durationSeconds,
     confidence: tempoEstimate.tempo_confidence,
   });
@@ -97,6 +165,25 @@ export function buildAnalysisFeatures({
           },
         ];
 
+  const barWarnings: AnalysisFeatureWarning[] =
+    bars.length > 0
+      ? [
+          {
+            code: "BAR_GRID_DERIVED_FROM_BEATS",
+            message:
+              "Bar markers are currently generated from a 4-beat grid, not from downbeat detection.",
+            severity: "info",
+          },
+        ]
+      : [
+          {
+            code: "BAR_GRID_NOT_AVAILABLE",
+            message:
+              "Bar markers could not be generated because beat markers were unavailable.",
+            severity: "info",
+          },
+        ];
+
   return {
     version: "0.1",
     tempo_bpm: tempoEstimate.tempo_bpm,
@@ -106,10 +193,12 @@ export function buildAnalysisFeatures({
     estimated_key: null,
     key_confidence: null,
     beats,
+    bars,
     sections: [],
     warnings: [
       ...tempoEstimate.warnings,
       ...beatWarnings,
+      ...barWarnings,
       {
         code: "KEY_SECTION_EXTRACTION_NOT_IMPLEMENTED",
         message: "Key and section extraction have not been implemented yet.",
