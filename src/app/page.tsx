@@ -104,22 +104,37 @@ export default function Home() {
       return;
     }
 
-    const { error: metadataError } = await supabase.from("audio_uploads").insert({
-      file_name: selectedFile.name,
-      file_path: filePath,
-      file_type: selectedFile.type || null,
-      file_size_bytes: selectedFile.size,
-      source: "homepage",
+    const { data: uploadRecord, error: metadataError } = await supabase
+      .from("audio_uploads")
+      .insert({
+        file_name: selectedFile.name,
+        file_path: filePath,
+        file_type: selectedFile.type || null,
+        file_size_bytes: selectedFile.size,
+        source: "homepage",
+      })
+      .select("id")
+      .single();
+
+    if (metadataError || !uploadRecord) {
+      setUploadStatus("error");
+      setUploadMessage(metadataError?.message ?? "Upload metadata was not saved.");
+      return;
+    }
+
+    const { error: jobError } = await supabase.from("analysis_jobs").insert({
+      audio_upload_id: uploadRecord.id,
+      status: "queued",
     });
 
-    if (metadataError) {
+    if (jobError) {
       setUploadStatus("error");
-      setUploadMessage(metadataError.message);
+      setUploadMessage(jobError.message);
       return;
     }
 
     setUploadStatus("uploaded");
-    setUploadMessage("File uploaded. Analysis workflow is next.");
+    setUploadMessage("File uploaded. Analysis job queued.");
   }
 
   return (
@@ -173,7 +188,7 @@ export default function Home() {
 
                 <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-bold text-[#F4F5F7]/55 sm:text-xs">
                   {uploadStatus === "uploaded"
-                    ? "Uploaded"
+                    ? "Queued"
                     : hasSelectedFile
                       ? "File selected"
                       : "No file"}
@@ -200,9 +215,9 @@ export default function Home() {
 
                 <p className="mt-2 text-sm leading-relaxed text-[#F4F5F7]/45">
                   {uploadStatus === "uploaded"
-                    ? "The file is stored. The analysis workflow comes next."
+                    ? "The file is stored and a queued analysis job has been created."
                     : hasSelectedFile
-                      ? "Ready to upload this file and create an upload record."
+                      ? "Ready to upload this file and create an analysis job."
                       : "Cadence analyzes setup assumptions first, then helps turn the result into a playable chart draft."}
                 </p>
 
@@ -234,7 +249,7 @@ export default function Home() {
                       {uploadStatus === "uploading"
                         ? "Uploading..."
                         : uploadStatus === "uploaded"
-                          ? "Upload complete"
+                          ? "Job queued"
                           : "Upload file"}
                     </button>
                   )}
@@ -258,7 +273,7 @@ export default function Home() {
                   [
                     "Setup detection",
                     uploadStatus === "uploaded"
-                      ? "Stored"
+                      ? "Queued"
                       : hasSelectedFile
                         ? "Ready to inspect"
                         : "Waiting for audio",
@@ -270,7 +285,7 @@ export default function Home() {
                   [
                     "Confidence",
                     uploadStatus === "uploaded"
-                      ? "Upload complete"
+                      ? "Job created"
                       : hasSelectedFile
                         ? "Ready"
                         : "Pending",
