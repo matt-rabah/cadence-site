@@ -446,7 +446,7 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [website, setWebsite] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [knownCapoFret, setKnownCapoFret] = useState("4");
+  const [knownCapoFret, setKnownCapoFret] = useState("0");
   const [knownTuning, setKnownTuning] = useState("Standard");
   const [waitlistStatus, setWaitlistStatus] =
     useState<WaitlistStatus>("idle");
@@ -630,6 +630,8 @@ export default function Home() {
       setAnalysisMessage("");
       setAnalysisJobId("");
       setAnalysisResult(null);
+      setKnownCapoFret("0");
+      setKnownTuning("Standard");
       return;
     }
 
@@ -641,6 +643,8 @@ export default function Home() {
     setAnalysisMessage("");
     setAnalysisJobId("");
     setAnalysisResult(null);
+    setKnownCapoFret("0");
+    setKnownTuning("Standard");
   }
 
   async function handleUploadAudio() {
@@ -930,7 +934,7 @@ export default function Home() {
                   {analysisCompleted
                     ? "Cadence has read the stored placeholder result back from Supabase."
                     : hasQueuedJob
-                      ? "Cadence has created the analysis job. Confirm known setup details before running the placeholder processor."
+                      ? "Cadence has created the analysis job. Confirm setup input before running analysis."
                       : hasSelectedFile
                         ? "Ready to upload this file and create an analysis job."
                         : "Cadence analyzes setup assumptions first, then helps turn the result into a playable chart draft."}
@@ -970,11 +974,11 @@ export default function Home() {
                   <div className="mt-5 rounded-2xl border border-[#38C172]/20 bg-[#38C172]/[0.04] p-4 text-left">
                     <div className="flex items-center justify-between gap-4">
                       <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#38C172]">
-                        Known setup
+                        Setup input
                       </p>
 
                       <p className="text-xs font-semibold text-[#F4F5F7]/45">
-                        User-provided
+                        Confirm before analysis
                       </p>
                     </div>
 
@@ -1023,9 +1027,9 @@ export default function Home() {
                     </div>
 
                     <p className="mt-3 text-xs leading-relaxed text-[#F4F5F7]/45">
-                      These values are treated as known facts, not detected
-                      outputs. Cadence uses them to translate sounding key into
-                      played-shape key.
+                      Defaults are no capo and standard tuning. Adjust these
+                      when you already know the setup; Cadence will treat them
+                      as user-provided facts.
                     </p>
                   </div>
                 )}
