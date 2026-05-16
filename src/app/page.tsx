@@ -122,6 +122,22 @@ type AnalysisResult = {
   analysis_features: AnalysisFeatures | null;
 };
 
+type ChartExportPayload = {
+  export_version: "0.1";
+  export_type: "cadence_placeholder_chart";
+  generated_at: string;
+  analysis_result_id: string;
+  export_notes: string[];
+  chord_draft: AnalysisChordDraft;
+  analysis_features: AnalysisFeatures | null;
+};
+
+const chartExportNotes = [
+  "This export uses a placeholder chord progression.",
+  "Timing is generated from normalized tempo, not real beat/downbeat detection.",
+  "Chord extraction, section detection, and key detection are not implemented yet.",
+];
+
 function formatDuration(seconds: number | null | undefined) {
   if (typeof seconds !== "number" || Number.isNaN(seconds)) {
     return "Unknown";
@@ -212,7 +228,7 @@ function buildPlainTextChart(chordDraft: AnalysisChordDraft | null) {
   const fileName = chordDraft.file_metadata.file_name;
   const lines: string[] = [];
 
-  lines.push(`Cadence placeholder chart`);
+  lines.push("Cadence placeholder chart");
   lines.push(`File: ${fileName}`);
   lines.push(`Section: ${section.name}`);
   lines.push("");
@@ -227,9 +243,10 @@ function buildPlainTextChart(chordDraft: AnalysisChordDraft | null) {
   }
 
   lines.push("");
-  lines.push(
-    "Note: Placeholder progression only. Real chord extraction has not been implemented yet.",
-  );
+  lines.push("Export notes:");
+  chartExportNotes.forEach((note) => {
+    lines.push(`- ${note}`);
+  });
 
   return lines.join("\n");
 }
@@ -558,11 +575,12 @@ export default function Home() {
       return;
     }
 
-    const exportPayload = {
+    const exportPayload: ChartExportPayload = {
       export_version: "0.1",
       export_type: "cadence_placeholder_chart",
       generated_at: new Date().toISOString(),
       analysis_result_id: analysisResult.id,
+      export_notes: chartExportNotes,
       chord_draft: analysisResult.chord_draft,
       analysis_features: analysisResult.analysis_features,
     };

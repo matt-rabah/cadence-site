@@ -47,3 +47,13 @@ export type AnalysisChordDraft = {
   timing_notes: string[];
   warnings: AnalysisWarning[];
 };
+
+export type ChartExportPayload = {
+  export_version: "0.1";
+  export_type: "cadence_placeholder_chart";
+  generated_at: string;
+  analysis_result_id: string;
+  export_notes: string[];
+  chord_draft: AnalysisChordDraft;
+  analysis_features: unknown;
+};
