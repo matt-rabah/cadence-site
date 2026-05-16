@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseBuffer } from "music-metadata";
 import { supabaseAdmin as supabase } from "@/lib/supabaseAdmin";
 import { AnalysisChordDraft } from "@/lib/analysisTypes";
 
@@ -12,6 +13,28 @@ function bytesToMegabytes(bytes: number | null) {
   }
 
   return Number((bytes / 1024 / 1024).toFixed(2));
+}
+
+async function getAudioDurationSeconds(filePath: string) {
+  const { data: fileBlob, error: downloadError } = await supabase.storage
+    .from("audio-uploads")
+    .download(filePath);
+
+  if (downloadError || !fileBlob) {
+    return null;
+  }
+
+  const arrayBuffer = await fileBlob.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  try {
+    const metadata = await parseBuffer(buffer);
+    return typeof metadata.format.duration === "number"
+      ? Number(metadata.format.duration.toFixed(2))
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -57,7 +80,7 @@ export async function POST(request: NextRequest) {
 
   const { data: uploadRecord, error: uploadFetchError } = await supabase
     .from("audio_uploads")
-    .select("file_name, file_type, file_size_bytes, source")
+    .select("file_name, file_path, file_type, file_size_bytes, source")
     .eq("id", job.audio_upload_id)
     .single();
 
@@ -88,16 +111,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const durationSeconds = await getAudioDurationSeconds(uploadRecord.file_path);
+
   const placeholderChordDraft: AnalysisChordDraft = {
     version: "0.1",
     summary:
-      "Placeholder analysis result. File metadata has been read from the uploaded audio record. Real chord interpretation has not been implemented yet.",
+      "Placeholder analysis result. File metadata and duration have been read from the uploaded audio record. Real chord interpretation has not been implemented yet.",
     file_metadata: {
       file_name: uploadRecord.file_name,
       file_type: uploadRecord.file_type,
       file_size_bytes: uploadRecord.file_size_bytes,
       file_size_mb: bytesToMegabytes(uploadRecord.file_size_bytes),
-      duration_seconds: null,
+      duration_seconds: durationSeconds,
       source: uploadRecord.source,
     },
     detected_key: null,
@@ -150,7 +175,10 @@ export async function POST(request: NextRequest) {
         ],
       },
     ],
-    timing_notes: ["Timing values are null until audio analysis is implemented."],
+    timing_notes:
+      durationSeconds === null
+        ? ["Duration could not be extracted from this file yet."]
+        : [`Duration extracted from uploaded file: ${durationSeconds} seconds.`],
     warnings: [
       {
         code: "PLACEHOLDER_RESULT",
