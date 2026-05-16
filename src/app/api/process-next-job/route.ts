@@ -1,0 +1,92 @@
+import { NextResponse } from "next/server";
+import { supabase } from "@/lib/supabase";
+
+export async function POST() {
+  const { data: job, error: jobFetchError } = await supabase
+    .from("analysis_jobs")
+    .select("id, audio_upload_id, status")
+    .eq("status", "queued")
+    .order("created_at", { ascending: true })
+    .limit(1)
+    .single();
+
+  if (jobFetchError || !job) {
+    return NextResponse.json(
+      {
+        ok: false,
+        message: "No queued analysis jobs found.",
+      },
+      { status: 404 },
+    );
+  }
+
+  const { error: processingError } = await supabase
+    .from("analysis_jobs")
+    .update({ status: "processing" })
+    .eq("id", job.id);
+
+  if (processingError) {
+    return NextResponse.json(
+      {
+        ok: false,
+        message: processingError.message,
+      },
+      { status: 500 },
+    );
+  }
+
+  const { error: resultError } = await supabase.from("analysis_results").insert({
+    analysis_job_id: job.id,
+    summary:
+      "Placeholder analysis result. Real chord interpretation has not been implemented yet.",
+    detected_key: "Pending",
+    likely_capo: "Pending",
+    likely_tuning: "Pending",
+    chord_draft: [
+      {
+        section: "Demo",
+        chords: ["G", "D", "Em", "C"],
+        note: "Placeholder progression only.",
+      },
+    ],
+  });
+
+  if (resultError) {
+    await supabase
+      .from("analysis_jobs")
+      .update({
+        status: "error",
+        error_message: resultError.message,
+      })
+      .eq("id", job.id);
+
+    return NextResponse.json(
+      {
+        ok: false,
+        message: resultError.message,
+      },
+      { status: 500 },
+    );
+  }
+
+  const { error: completeError } = await supabase
+    .from("analysis_jobs")
+    .update({ status: "completed" })
+    .eq("id", job.id);
+
+  if (completeError) {
+    return NextResponse.json(
+      {
+        ok: false,
+        message: completeError.message,
+      },
+      { status: 500 },
+    );
+  }
+
+  return NextResponse.json({
+    ok: true,
+    message: "Queued job processed with placeholder result.",
+    jobId: job.id,
+  });
+}
