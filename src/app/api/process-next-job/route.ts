@@ -7,6 +7,12 @@ type ProcessJobRequest = {
   jobId?: string;
 };
 
+type AudioTechnicalMetadata = {
+  duration_seconds: number | null;
+  sample_rate_hz: number | null;
+  bitrate_bps: number | null;
+};
+
 function bytesToMegabytes(bytes: number | null) {
   if (bytes === null) {
     return null;
@@ -15,13 +21,21 @@ function bytesToMegabytes(bytes: number | null) {
   return Number((bytes / 1024 / 1024).toFixed(2));
 }
 
-async function getAudioDurationSeconds(filePath: string) {
+async function getAudioTechnicalMetadata(
+  filePath: string,
+): Promise<AudioTechnicalMetadata> {
+  const fallback: AudioTechnicalMetadata = {
+    duration_seconds: null,
+    sample_rate_hz: null,
+    bitrate_bps: null,
+  };
+
   const { data: fileBlob, error: downloadError } = await supabase.storage
     .from("audio-uploads")
     .download(filePath);
 
   if (downloadError || !fileBlob) {
-    return null;
+    return fallback;
   }
 
   const arrayBuffer = await fileBlob.arrayBuffer();
@@ -29,11 +43,23 @@ async function getAudioDurationSeconds(filePath: string) {
 
   try {
     const metadata = await parseBuffer(buffer);
-    return typeof metadata.format.duration === "number"
-      ? Number(metadata.format.duration.toFixed(2))
-      : null;
+
+    return {
+      duration_seconds:
+        typeof metadata.format.duration === "number"
+          ? Number(metadata.format.duration.toFixed(2))
+          : null,
+      sample_rate_hz:
+        typeof metadata.format.sampleRate === "number"
+          ? metadata.format.sampleRate
+          : null,
+      bitrate_bps:
+        typeof metadata.format.bitrate === "number"
+          ? Math.round(metadata.format.bitrate)
+          : null,
+    };
   } catch {
-    return null;
+    return fallback;
   }
 }
 
@@ -111,18 +137,20 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const durationSeconds = await getAudioDurationSeconds(uploadRecord.file_path);
+  const audioMetadata = await getAudioTechnicalMetadata(uploadRecord.file_path);
 
   const placeholderChordDraft: AnalysisChordDraft = {
     version: "0.1",
     summary:
-      "Placeholder analysis result. File metadata and duration have been read from the uploaded audio record. Real chord interpretation has not been implemented yet.",
+      "Placeholder analysis result. File metadata and technical audio metadata have been read from the uploaded audio record. Real chord interpretation has not been implemented yet.",
     file_metadata: {
       file_name: uploadRecord.file_name,
       file_type: uploadRecord.file_type,
       file_size_bytes: uploadRecord.file_size_bytes,
       file_size_mb: bytesToMegabytes(uploadRecord.file_size_bytes),
-      duration_seconds: durationSeconds,
+      duration_seconds: audioMetadata.duration_seconds,
+      sample_rate_hz: audioMetadata.sample_rate_hz,
+      bitrate_bps: audioMetadata.bitrate_bps,
       source: uploadRecord.source,
     },
     detected_key: null,
@@ -176,9 +204,11 @@ export async function POST(request: NextRequest) {
       },
     ],
     timing_notes:
-      durationSeconds === null
+      audioMetadata.duration_seconds === null
         ? ["Duration could not be extracted from this file yet."]
-        : [`Duration extracted from uploaded file: ${durationSeconds} seconds.`],
+        : [
+            `Duration extracted from uploaded file: ${audioMetadata.duration_seconds} seconds.`,
+          ],
     warnings: [
       {
         code: "PLACEHOLDER_RESULT",

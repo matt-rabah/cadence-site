@@ -19,6 +19,8 @@ type FileMetadata = {
   file_size_bytes: number | null;
   file_size_mb: number | null;
   duration_seconds: number | null;
+  sample_rate_hz: number | null;
+  bitrate_bps: number | null;
   source: string | null;
 };
 
@@ -72,6 +74,22 @@ function formatDuration(seconds: number | null | undefined) {
   return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
 }
 
+function formatSampleRate(sampleRateHz: number | null | undefined) {
+  if (typeof sampleRateHz !== "number" || Number.isNaN(sampleRateHz)) {
+    return "Unknown";
+  }
+
+  return `${Number((sampleRateHz / 1000).toFixed(1))} kHz`;
+}
+
+function formatBitrate(bitrateBps: number | null | undefined) {
+  if (typeof bitrateBps !== "number" || Number.isNaN(bitrateBps)) {
+    return "Unknown";
+  }
+
+  return `${Math.round(bitrateBps / 1000).toLocaleString()} kbps`;
+}
+
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -115,6 +133,8 @@ export default function Home() {
       ? `${fileMetadata.file_size_mb} MB`
       : "Unknown";
   const duration = formatDuration(fileMetadata?.duration_seconds);
+  const sampleRate = formatSampleRate(fileMetadata?.sample_rate_hz);
+  const bitrate = formatBitrate(fileMetadata?.bitrate_bps);
   const fileSource = fileMetadata?.source || "Unknown";
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
@@ -440,6 +460,8 @@ export default function Home() {
                         ["File type", fileType],
                         ["File size", fileSize],
                         ["Duration", duration],
+                        ["Sample rate", sampleRate],
+                        ["Bitrate", bitrate],
                         ["Source", fileSource],
                         [
                           "Detected key",
