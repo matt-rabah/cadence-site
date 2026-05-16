@@ -22,6 +22,16 @@ export type BarMarker = {
   confidence: number | null;
 };
 
+export type SectionMarker = {
+  name: string;
+  start_bar: number;
+  end_bar: number;
+  start_time_seconds: number;
+  end_time_seconds: number | null;
+  source: "generated";
+  confidence: number | null;
+};
+
 export type MeterEstimate = {
   beats_per_bar: number;
   beat_unit: number;
@@ -40,7 +50,7 @@ export type AnalysisFeatures = {
   key_confidence: number | null;
   beats: BeatMarker[];
   bars: BarMarker[];
-  sections: [];
+  sections: SectionMarker[];
   warnings: AnalysisFeatureWarning[];
 };
 
@@ -144,6 +154,33 @@ function buildTempoDerivedBarGrid({
   return bars;
 }
 
+function buildGeneratedSections({
+  bars,
+  confidence,
+}: {
+  bars: BarMarker[];
+  confidence: number | null;
+}): SectionMarker[] {
+  const firstBar = bars[0];
+  const lastBar = bars[bars.length - 1];
+
+  if (!firstBar || !lastBar) {
+    return [];
+  }
+
+  return [
+    {
+      name: "Full song",
+      start_bar: firstBar.index,
+      end_bar: lastBar.index,
+      start_time_seconds: firstBar.start_time_seconds,
+      end_time_seconds: lastBar.end_time_seconds,
+      source: "generated",
+      confidence,
+    },
+  ];
+}
+
 export function buildAnalysisFeatures({
   tempoEstimate,
   durationSeconds,
@@ -164,6 +201,11 @@ export function buildAnalysisFeatures({
     durationSeconds,
     confidence: tempoEstimate.tempo_confidence,
     meter,
+  });
+
+  const sections = buildGeneratedSections({
+    bars,
+    confidence: tempoEstimate.tempo_confidence,
   });
 
   const beatWarnings: AnalysisFeatureWarning[] =
@@ -204,6 +246,25 @@ export function buildAnalysisFeatures({
           },
         ];
 
+  const sectionWarnings: AnalysisFeatureWarning[] =
+    sections.length > 0
+      ? [
+          {
+            code: "SECTION_SCAFFOLD_GENERATED",
+            message:
+              "A single full-song section has been generated from the bar grid. Real section detection has not been implemented yet.",
+            severity: "info",
+          },
+        ]
+      : [
+          {
+            code: "SECTION_SCAFFOLD_NOT_AVAILABLE",
+            message:
+              "Section scaffolding could not be generated because bar markers were unavailable.",
+            severity: "info",
+          },
+        ];
+
   return {
     version: "0.1",
     tempo_bpm: tempoEstimate.tempo_bpm,
@@ -215,7 +276,7 @@ export function buildAnalysisFeatures({
     key_confidence: null,
     beats,
     bars,
-    sections: [],
+    sections,
     warnings: [
       ...tempoEstimate.warnings,
       {
@@ -226,9 +287,10 @@ export function buildAnalysisFeatures({
       },
       ...beatWarnings,
       ...barWarnings,
+      ...sectionWarnings,
       {
-        code: "KEY_SECTION_EXTRACTION_NOT_IMPLEMENTED",
-        message: "Key and section extraction have not been implemented yet.",
+        code: "KEY_EXTRACTION_NOT_IMPLEMENTED",
+        message: "Key extraction has not been implemented yet.",
         severity: "info",
       },
     ],

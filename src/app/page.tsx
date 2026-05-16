@@ -35,6 +35,16 @@ type BarMarker = {
   confidence: number | null;
 };
 
+type SectionMarker = {
+  name: string;
+  start_bar: number;
+  end_bar: number;
+  start_time_seconds: number;
+  end_time_seconds: number | null;
+  source: "generated";
+  confidence: number | null;
+};
+
 type MeterEstimate = {
   beats_per_bar: number;
   beat_unit: number;
@@ -53,7 +63,7 @@ type AnalysisFeatures = {
   key_confidence: number | null;
   beats: BeatMarker[];
   bars: BarMarker[];
-  sections: [];
+  sections: SectionMarker[];
   warnings: AnalysisFeatureWarning[];
 };
 
@@ -171,6 +181,14 @@ function formatMeter(meter: MeterEstimate | null | undefined) {
   return `${meter.beats_per_bar}/${meter.beat_unit} assumed`;
 }
 
+function formatSection(section: SectionMarker | null | undefined) {
+  if (!section) {
+    return "Not generated";
+  }
+
+  return `${section.name} · bars ${section.start_bar}–${section.end_bar}`;
+}
+
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -197,6 +215,7 @@ export default function Home() {
   const firstChordSection = analysisResult?.chord_draft?.sections?.[0];
   const fileMetadata = analysisResult?.chord_draft?.file_metadata;
   const analysisFeatures = analysisResult?.analysis_features;
+  const firstGeneratedSection = analysisFeatures?.sections?.[0];
 
   const draftChords =
     firstChordSection?.bars
@@ -269,8 +288,10 @@ export default function Home() {
     : "0 generated";
 
   const sectionCount = Array.isArray(analysisFeatures?.sections)
-    ? `${analysisFeatures.sections.length} detected`
-    : "0 detected";
+    ? `${analysisFeatures.sections.length} generated`
+    : "0 generated";
+
+  const sectionSummary = formatSection(firstGeneratedSection);
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -616,6 +637,7 @@ export default function Home() {
                         ["Beats", beatCount],
                         ["Bars", barCount],
                         ["Sections", sectionCount],
+                        ["Section", sectionSummary],
                         [
                           "Detected key",
                           analysisResult.chord_draft?.detected_key ??
