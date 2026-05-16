@@ -7,10 +7,38 @@ type WaitlistStatus = "idle" | "loading" | "success" | "duplicate" | "error";
 type UploadStatus = "idle" | "selected" | "uploading" | "uploaded" | "error";
 type AnalysisStatus = "idle" | "queued" | "processing" | "completed" | "error";
 
-type ChordDraftItem = {
-  section?: string;
-  chords?: string[];
-  note?: string;
+type AnalysisWarning = {
+  code: string;
+  message: string;
+  severity: "info" | "warning" | "error";
+};
+
+type ChordBar = {
+  bar: number;
+  start_time_seconds: number | null;
+  end_time_seconds: number | null;
+  played_shape: string | null;
+  sounding_chord: string;
+  bass_note: string | null;
+  confidence: number;
+};
+
+type ChordSection = {
+  name: string;
+  bars: ChordBar[];
+};
+
+type AnalysisChordDraft = {
+  version: "0.1";
+  summary: string;
+  detected_key: string | null;
+  likely_capo: string | null;
+  likely_tuning: string | null;
+  confidence_score: number | null;
+  setup_notes: string[];
+  sections: ChordSection[];
+  timing_notes: string[];
+  warnings: AnalysisWarning[];
 };
 
 type AnalysisResult = {
@@ -19,7 +47,7 @@ type AnalysisResult = {
   detected_key: string | null;
   likely_capo: string | null;
   likely_tuning: string | null;
-  chord_draft: ChordDraftItem[] | null;
+  chord_draft: AnalysisChordDraft | null;
 };
 
 export default function Home() {
@@ -44,7 +72,18 @@ export default function Home() {
   const selectedFileName = selectedFile?.name ?? "";
   const hasQueuedJob = uploadStatus === "uploaded" && Boolean(analysisJobId);
   const analysisCompleted = analysisStatus === "completed";
-  const firstChordDraft = analysisResult?.chord_draft?.[0];
+
+  const firstChordSection = analysisResult?.chord_draft?.sections?.[0];
+  const draftChords =
+    firstChordSection?.bars
+      ?.map((bar) => bar.sounding_chord)
+      .filter(Boolean)
+      .join(" · ") || "Pending";
+
+  const draftNote =
+    analysisResult?.chord_draft?.warnings?.[0]?.message ??
+    analysisResult?.chord_draft?.timing_notes?.[0] ??
+    "";
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -366,16 +405,25 @@ export default function Home() {
 
                     <div className="mt-4 grid gap-2 text-sm">
                       {[
-                        ["Detected key", analysisResult.detected_key ?? "Pending"],
-                        ["Likely capo", analysisResult.likely_capo ?? "Pending"],
+                        [
+                          "Detected key",
+                          analysisResult.chord_draft?.detected_key ??
+                            analysisResult.detected_key ??
+                            "Pending",
+                        ],
+                        [
+                          "Likely capo",
+                          analysisResult.chord_draft?.likely_capo ??
+                            analysisResult.likely_capo ??
+                            "Pending",
+                        ],
                         [
                           "Likely tuning",
-                          analysisResult.likely_tuning ?? "Pending",
+                          analysisResult.chord_draft?.likely_tuning ??
+                            analysisResult.likely_tuning ??
+                            "Pending",
                         ],
-                        [
-                          "Draft chords",
-                          firstChordDraft?.chords?.join(" · ") ?? "Pending",
-                        ],
+                        ["Draft chords", draftChords],
                       ].map(([label, value]) => (
                         <div
                           key={label}
@@ -389,9 +437,9 @@ export default function Home() {
                       ))}
                     </div>
 
-                    {firstChordDraft?.note && (
+                    {draftNote && (
                       <p className="mt-3 text-xs leading-relaxed text-[#F4F5F7]/45">
-                        {firstChordDraft.note}
+                        {draftNote}
                       </p>
                     )}
                   </div>
