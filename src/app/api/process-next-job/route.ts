@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin as supabase } from "@/lib/supabaseAdmin";
+import { AnalysisChordDraft } from "@/lib/analysisTypes";
 
 type ProcessJobRequest = {
   jobId?: string;
@@ -61,22 +62,80 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const placeholderChordDraft: AnalysisChordDraft = {
+    version: "0.1",
+    summary:
+      "Placeholder analysis result. Real chord interpretation has not been implemented yet.",
+    detected_key: null,
+    likely_capo: null,
+    likely_tuning: null,
+    confidence_score: null,
+    setup_notes: [
+      "No real capo, tuning, voicing, or timing analysis has been run yet.",
+    ],
+    sections: [
+      {
+        name: "Demo",
+        bars: [
+          {
+            bar: 1,
+            start_time_seconds: null,
+            end_time_seconds: null,
+            played_shape: "G",
+            sounding_chord: "G",
+            bass_note: "G",
+            confidence: 0,
+          },
+          {
+            bar: 2,
+            start_time_seconds: null,
+            end_time_seconds: null,
+            played_shape: "D",
+            sounding_chord: "D",
+            bass_note: "D",
+            confidence: 0,
+          },
+          {
+            bar: 3,
+            start_time_seconds: null,
+            end_time_seconds: null,
+            played_shape: "Em",
+            sounding_chord: "Em",
+            bass_note: "E",
+            confidence: 0,
+          },
+          {
+            bar: 4,
+            start_time_seconds: null,
+            end_time_seconds: null,
+            played_shape: "C",
+            sounding_chord: "C",
+            bass_note: "C",
+            confidence: 0,
+          },
+        ],
+      },
+    ],
+    timing_notes: ["Timing values are null until audio analysis is implemented."],
+    warnings: [
+      {
+        code: "PLACEHOLDER_RESULT",
+        message:
+          "This is a placeholder result used to validate the application flow.",
+        severity: "info",
+      },
+    ],
+  };
+
   const { data: resultRecord, error: resultError } = await supabase
     .from("analysis_results")
     .insert({
       analysis_job_id: job.id,
-      summary:
-        "Placeholder analysis result. Real chord interpretation has not been implemented yet.",
-      detected_key: "Pending",
-      likely_capo: "Pending",
-      likely_tuning: "Pending",
-      chord_draft: [
-        {
-          section: "Demo",
-          chords: ["G", "D", "Em", "C"],
-          note: "Placeholder progression only.",
-        },
-      ],
+      summary: placeholderChordDraft.summary,
+      detected_key: placeholderChordDraft.detected_key,
+      likely_capo: placeholderChordDraft.likely_capo,
+      likely_tuning: placeholderChordDraft.likely_tuning,
+      chord_draft: placeholderChordDraft,
     })
     .select("id, summary, detected_key, likely_capo, likely_tuning, chord_draft")
     .single();
