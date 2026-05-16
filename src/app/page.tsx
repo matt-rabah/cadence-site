@@ -51,24 +51,24 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-cadence text-[#F4F5F7] antialiased">
-      <section className="flex min-h-screen items-center px-6 py-16">
-        <div className="mx-auto grid w-full max-w-6xl gap-14 lg:grid-cols-[1fr_0.95fr] lg:items-center">
+      <section className="px-5 pb-20 pt-16 sm:px-6 sm:py-20 lg:flex lg:min-h-screen lg:items-center">
+        <div className="mx-auto grid w-full max-w-6xl gap-12 lg:grid-cols-[1fr_0.95fr] lg:items-center lg:gap-14">
           <div>
-            <p className="mb-5 text-[12px] font-semibold uppercase leading-none tracking-[0.20em] text-[#38C172]">
+            <p className="mb-4 text-[11px] font-semibold uppercase leading-none tracking-[0.18em] text-[#38C172] sm:mb-5 sm:text-[12px] sm:tracking-[0.20em]">
               Playable interpretation engine
             </p>
 
-            <h1 className="max-w-[680px] text-[48px] font-semibold leading-[1.08] tracking-[-0.02em] text-[#F4F5F7] md:text-[60px] lg:text-[68px]">
+            <h1 className="max-w-[680px] text-[42px] font-semibold leading-[1.07] tracking-[-0.018em] text-[#F4F5F7] sm:text-[54px] md:text-[60px] lg:text-[68px]">
               From detected chords to playable songs.
             </h1>
 
-            <p className="mt-7 max-w-[640px] text-[18px] font-normal leading-[1.65] tracking-[-0.005em] text-[#F4F5F7]/68 md:text-[20px]">
+            <p className="mt-6 max-w-[640px] text-[16px] font-normal leading-[1.65] tracking-[-0.005em] text-[#F4F5F7]/68 sm:mt-7 sm:text-[18px] md:text-[20px]">
               Cadence helps musicians move from “what chord is this?” to “how do
               I actually play this?” by exposing capo, tuning, voicing, timing,
               and confidence assumptions in one workflow.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-wrap gap-3 sm:mt-8">
               <a
                 href="#waitlist"
                 className="rounded-full bg-[#38C172] px-5 py-3 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184]"
@@ -85,26 +85,26 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="rounded-[32px] border border-white/10 bg-[#14181D]/75 p-6 shadow-[0_40px_120px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-            <div className="rounded-[24px] border border-white/10 bg-[#0A0C10]/70 p-5">
-              <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
+          <div className="rounded-[28px] border border-white/10 bg-[#14181D]/75 p-4 shadow-[0_40px_120px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:rounded-[32px] sm:p-6">
+            <div className="rounded-[22px] border border-white/10 bg-[#0A0C10]/70 p-4 sm:rounded-[24px] sm:p-5">
+              <div className="mb-4 flex items-start justify-between gap-4 border-b border-white/10 pb-4 sm:mb-5">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F4F5F7]/45">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#F4F5F7]/45 sm:text-xs">
                     Input
                   </p>
 
-                  <h2 className="mt-2 text-2xl font-semibold tracking-[-0.035em]">
+                  <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.035em] sm:text-2xl">
                     Upload audio
                   </h2>
                 </div>
 
-                <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold text-[#F4F5F7]/55">
-                  No file selected
+                <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-bold text-[#F4F5F7]/55 sm:text-xs">
+                  No file
                 </span>
               </div>
 
-              <div className="rounded-[22px] border border-dashed border-white/15 bg-white/[0.025] p-6 text-center">
-                <p className="text-sm font-semibold text-[#F4F5F7]/85">
+              <div className="rounded-[20px] border border-dashed border-white/15 bg-white/[0.025] p-5 text-center sm:rounded-[22px] sm:p-6">
+                <p className="text-sm font-semibold leading-snug text-[#F4F5F7]/85">
                   Drop a song, stem, rehearsal clip, or reference recording.
                 </p>
 
@@ -121,29 +121,27 @@ export default function Home() {
                 </button>
               </div>
 
-              <div className="mt-5 space-y-3">
+              <div className="mt-4 space-y-2.5 sm:mt-5 sm:space-y-3">
                 {[
                   ["Setup detection", "Waiting for audio"],
-                  ["Likely shape family", "Not analyzed yet"],
+                  ["Shape family", "Not analyzed yet"],
                   ["Confidence", "Pending"],
                   ["Output", "Playable chart draft"],
                 ].map(([label, value]) => (
                   <div
                     key={label}
-                    className="flex items-center justify-between rounded-2xl border border-white/8 bg-white/[0.035] px-4 py-3"
+                    className="flex items-center justify-between gap-4 rounded-2xl border border-white/8 bg-white/[0.035] px-4 py-3"
                   >
-                    <span className="text-sm text-[#F4F5F7]/45">
-                      {label}
-                    </span>
+                    <span className="text-sm text-[#F4F5F7]/45">{label}</span>
 
-                    <span className="text-sm font-semibold text-[#F4F5F7]/85">
+                    <span className="text-right text-sm font-semibold text-[#F4F5F7]/85">
                       {value}
                     </span>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-5 grid grid-cols-4 gap-2">
+              <div className="mt-5 hidden grid-cols-4 gap-2 sm:grid">
                 {["Upload", "Detect", "Review", "Export"].map((step) => (
                   <div
                     key={step}
@@ -158,17 +156,17 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="workflow" className="border-t border-white/10 px-6 py-24">
+      <section id="workflow" className="border-t border-white/10 px-5 py-20 sm:px-6 sm:py-24">
         <div className="mx-auto max-w-6xl">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#38C172]">
             Workflow
           </p>
 
-          <h2 className="mt-4 max-w-3xl text-4xl font-semibold tracking-[-0.035em] md:text-5xl">
+          <h2 className="mt-4 max-w-3xl text-[34px] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-4xl md:text-5xl">
             Built around the decisions musicians actually need to make.
           </h2>
 
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
+          <div className="mt-9 grid gap-4 md:grid-cols-3">
             {[
               [
                 "Upload audio",
@@ -185,13 +183,13 @@ export default function Home() {
             ].map(([title, body]) => (
               <div
                 key={title}
-                className="rounded-[28px] border border-white/10 bg-[#14181D]/65 p-6"
+                className="rounded-[24px] border border-white/10 bg-[#14181D]/65 p-5 sm:rounded-[28px] sm:p-6"
               >
-                <h3 className="text-xl font-semibold tracking-[-0.02em]">
+                <h3 className="text-lg font-semibold tracking-[-0.02em] sm:text-xl">
                   {title}
                 </h3>
 
-                <p className="mt-4 leading-relaxed text-[#F4F5F7]/62">
+                <p className="mt-3 leading-relaxed text-[#F4F5F7]/62 sm:mt-4">
                   {body}
                 </p>
               </div>
@@ -200,13 +198,13 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="waitlist" className="border-t border-white/10 px-6 py-24">
-        <div className="mx-auto max-w-3xl rounded-[32px] border border-white/10 bg-[#14181D]/70 p-8 text-center shadow-[0_40px_120px_rgba(0,0,0,0.35)] md:p-12">
+      <section id="waitlist" className="border-t border-white/10 px-5 py-20 sm:px-6 sm:py-24">
+        <div className="mx-auto max-w-3xl rounded-[28px] border border-white/10 bg-[#14181D]/70 p-6 text-center shadow-[0_40px_120px_rgba(0,0,0,0.35)] sm:rounded-[32px] sm:p-8 md:p-12">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#38C172]">
             Early access
           </p>
 
-          <h2 className="mt-4 text-4xl font-semibold tracking-[-0.035em]">
+          <h2 className="mt-4 text-[32px] font-semibold leading-[1.12] tracking-[-0.03em] sm:text-4xl">
             Join the Cadence waitlist.
           </h2>
 
