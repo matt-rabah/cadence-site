@@ -97,6 +97,7 @@ export async function POST(request: NextRequest) {
       file_type: uploadRecord.file_type,
       file_size_bytes: uploadRecord.file_size_bytes,
       file_size_mb: bytesToMegabytes(uploadRecord.file_size_bytes),
+      duration_seconds: null,
       source: uploadRecord.source,
     },
     detected_key: null,

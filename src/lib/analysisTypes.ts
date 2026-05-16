@@ -9,6 +9,7 @@ export type FileMetadata = {
   file_type: string | null;
   file_size_bytes: number | null;
   file_size_mb: number | null;
+  duration_seconds: number | null;
   source: string | null;
 };
 

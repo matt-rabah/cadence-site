@@ -18,6 +18,7 @@ type FileMetadata = {
   file_type: string | null;
   file_size_bytes: number | null;
   file_size_mb: number | null;
+  duration_seconds: number | null;
   source: string | null;
 };
 
@@ -58,6 +59,18 @@ type AnalysisResult = {
   likely_tuning: string | null;
   chord_draft: AnalysisChordDraft | null;
 };
+
+function formatDuration(seconds: number | null | undefined) {
+  if (typeof seconds !== "number" || Number.isNaN(seconds)) {
+    return "Unknown";
+  }
+
+  const wholeSeconds = Math.max(0, Math.round(seconds));
+  const minutes = Math.floor(wholeSeconds / 60);
+  const remainingSeconds = wholeSeconds % 60;
+
+  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+}
 
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -101,6 +114,7 @@ export default function Home() {
     typeof fileMetadata?.file_size_mb === "number"
       ? `${fileMetadata.file_size_mb} MB`
       : "Unknown";
+  const duration = formatDuration(fileMetadata?.duration_seconds);
   const fileSource = fileMetadata?.source || "Unknown";
 
   async function handleWaitlistSubmit(event: FormEvent<HTMLFormElement>) {
@@ -425,6 +439,7 @@ export default function Home() {
                       {[
                         ["File type", fileType],
                         ["File size", fileSize],
+                        ["Duration", duration],
                         ["Source", fileSource],
                         [
                           "Detected key",
