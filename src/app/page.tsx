@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 
 export default function Home() {
   const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState("");
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "duplicate" | "error"
   >("idle");
@@ -13,6 +14,13 @@ export default function Home() {
     event.preventDefault();
 
     const normalizedEmail = email.trim().toLowerCase();
+
+    if (website.trim()) {
+      setStatus("success");
+      setEmail("");
+      setWebsite("");
+      return;
+    }
 
     if (!normalizedEmail || !normalizedEmail.includes("@")) {
       setStatus("error");
@@ -29,6 +37,7 @@ export default function Home() {
     if (!error) {
       setStatus("success");
       setEmail("");
+      setWebsite("");
       return;
     }
 
@@ -81,25 +90,43 @@ export default function Home() {
               <div className="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#F4F5F7]/45">
-                    Current read
+                    Input
                   </p>
 
                   <h2 className="mt-2 text-2xl font-semibold tracking-[-0.035em]">
-                    Missing You · Guitar Stem
+                    Upload audio
                   </h2>
                 </div>
 
-                <span className="rounded-full border border-[#38C172]/30 bg-[#38C172]/10 px-3 py-1 text-xs font-bold text-[#38C172]">
-                  High confidence
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-bold text-[#F4F5F7]/55">
+                  No file selected
                 </span>
               </div>
 
-              <div className="space-y-3">
+              <div className="rounded-[22px] border border-dashed border-white/15 bg-white/[0.025] p-6 text-center">
+                <p className="text-sm font-semibold text-[#F4F5F7]/85">
+                  Drop a song, stem, rehearsal clip, or reference recording.
+                </p>
+
+                <p className="mt-2 text-sm leading-relaxed text-[#F4F5F7]/45">
+                  Cadence analyzes setup assumptions first, then helps turn the
+                  result into a playable chart draft.
+                </p>
+
+                <button
+                  type="button"
+                  className="mt-5 rounded-full border border-[#38C172]/35 bg-[#38C172]/10 px-4 py-2 text-sm font-bold text-[#38C172]"
+                >
+                  Choose audio
+                </button>
+              </div>
+
+              <div className="mt-5 space-y-3">
                 {[
-                  ["Setup", "Capo 4 · standard tuning"],
-                  ["Likely shape family", "G · D · Em · C"],
-                  ["Output", "Playable first draft"],
-                  ["Review flag", "Possible suspended color"],
+                  ["Setup detection", "Waiting for audio"],
+                  ["Likely shape family", "Not analyzed yet"],
+                  ["Confidence", "Pending"],
+                  ["Output", "Playable chart draft"],
                 ].map(([label, value]) => (
                   <div
                     key={label}
@@ -117,12 +144,12 @@ export default function Home() {
               </div>
 
               <div className="mt-5 grid grid-cols-4 gap-2">
-                {["G", "D/F#", "Em", "Cadd9"].map((chord) => (
+                {["Upload", "Detect", "Review", "Export"].map((step) => (
                   <div
-                    key={chord}
-                    className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-5 text-center text-lg font-semibold"
+                    key={step}
+                    className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-5 text-center text-sm font-semibold text-[#F4F5F7]/80"
                   >
-                    {chord}
+                    {step}
                   </div>
                 ))}
               </div>
@@ -209,6 +236,21 @@ export default function Home() {
               placeholder="Email address"
               required
               className="min-h-12 flex-1 rounded-full border border-white/10 bg-white/5 px-5 text-sm text-[#F4F5F7] outline-none placeholder:text-[#F4F5F7]/35 focus:border-[#38C172]/60"
+            />
+
+            <label htmlFor="company-website" className="sr-only">
+              Company website
+            </label>
+
+            <input
+              id="company-website"
+              type="text"
+              value={website}
+              onChange={(event) => setWebsite(event.target.value)}
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="hidden"
             />
 
             <button
