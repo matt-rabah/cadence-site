@@ -68,17 +68,18 @@ export default function Home() {
               and confidence assumptions in one workflow.
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3 sm:mt-8">
+            {/* UPDATED: Flex-col on mobile, flex-row on sm screens and up */}
+            <div className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap">
               <a
                 href="#waitlist"
-                className="rounded-full bg-[#38C172] px-5 py-3 text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184]"
+                className="rounded-full bg-[#38C172] px-5 py-3 text-center text-sm font-bold text-[#0A0C10] transition hover:bg-[#4ED184]"
               >
                 Join the waitlist
               </a>
 
               <a
                 href="#workflow"
-                className="rounded-full border border-white/12 bg-white/5 px-5 py-3 text-sm font-bold text-[#F4F5F7]/85 transition hover:bg-white/10"
+                className="rounded-full border border-white/12 bg-white/5 px-5 py-3 text-center text-sm font-bold text-[#F4F5F7]/85 transition hover:bg-white/10"
               >
                 See the workflow
               </a>
@@ -104,8 +105,11 @@ export default function Home() {
               </div>
 
               <div className="rounded-[20px] border border-dashed border-white/15 bg-white/[0.025] p-5 text-center sm:rounded-[22px] sm:p-6">
+                {/* UPDATED: Dynamic text for touch vs. mouse interfaces */}
                 <p className="text-sm font-semibold leading-snug text-[#F4F5F7]/85">
-                  Drop a song, stem, rehearsal clip, or reference recording.
+                  <span className="hidden sm:inline">Drop</span>
+                  <span className="sm:hidden">Tap to select</span> a song, stem,
+                  rehearsal clip, or reference recording.
                 </p>
 
                 <p className="mt-2 text-sm leading-relaxed text-[#F4F5F7]/45">
@@ -115,7 +119,7 @@ export default function Home() {
 
                 <button
                   type="button"
-                  className="mt-5 rounded-full border border-[#38C172]/35 bg-[#38C172]/10 px-4 py-2 text-sm font-bold text-[#38C172]"
+                  className="mt-5 w-full rounded-full border border-[#38C172]/35 bg-[#38C172]/10 px-4 py-2 text-sm font-bold text-[#38C172] sm:w-auto"
                 >
                   Choose audio
                 </button>
@@ -166,7 +170,8 @@ export default function Home() {
             Built around the decisions musicians actually need to make.
           </h2>
 
-          <div className="mt-9 grid gap-4 md:grid-cols-3">
+          {/* UPDATED: Responsive grid from 1 col -> 2 cols -> 3 cols */}
+          <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               [
                 "Upload audio",
@@ -221,10 +226,12 @@ export default function Home() {
               Email address
             </label>
 
+            {/* UPDATED: Added disabled state, focus ring, and disabled styling */}
             <input
               id="waitlist-email"
               type="email"
               value={email}
+              disabled={status === "loading"}
               onChange={(event) => {
                 setEmail(event.target.value);
                 if (status !== "idle") {
@@ -233,7 +240,7 @@ export default function Home() {
               }}
               placeholder="Email address"
               required
-              className="min-h-12 flex-1 rounded-full border border-white/10 bg-white/5 px-5 text-sm text-[#F4F5F7] outline-none placeholder:text-[#F4F5F7]/35 focus:border-[#38C172]/60"
+              className="min-h-12 flex-1 rounded-full border border-white/10 bg-white/5 px-5 text-sm text-[#F4F5F7] outline-none placeholder:text-[#F4F5F7]/35 focus:border-[#38C172]/60 focus:ring-1 focus:ring-[#38C172]/60 disabled:cursor-not-allowed disabled:opacity-60"
             />
 
             <label htmlFor="company-website" className="sr-only">
