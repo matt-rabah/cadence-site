@@ -206,9 +206,13 @@ export default function Home() {
       ? `${Math.round(analysisFeatures.raw_tempo_bpm)} BPM`
       : "Not implemented";
 
-  const tempoConfidence =
+  const tempoEvidence =
     typeof analysisFeatures?.tempo_confidence === "number"
-      ? analysisFeatures.tempo_confidence.toFixed(3)
+      ? analysisFeatures.tempo_confidence >= 0.08
+        ? "High"
+        : analysisFeatures.tempo_confidence >= 0.035
+          ? "Medium"
+          : "Low"
       : "Unknown";
 
   const tempoStatus =
@@ -564,7 +568,7 @@ export default function Home() {
                         ["Source", fileSource],
                         ["Tempo", tempo],
                         ["Raw tempo", rawTempo],
-                        ["Tempo confidence", tempoConfidence],
+                        ["Tempo evidence", tempoEvidence],
                         ["Tempo status", tempoStatus],
                         ["Estimated key", estimatedKey],
                         ["Beats", beatCount],
