@@ -22,18 +22,33 @@ export type BarMarker = {
   confidence: number | null;
 };
 
+export type MeterEstimate = {
+  beats_per_bar: number;
+  beat_unit: number;
+  source: "assumed";
+  note: string;
+};
+
 export type AnalysisFeatures = {
   version: "0.1";
   tempo_bpm: number | null;
   raw_tempo_bpm: number | null;
   tempo_confidence: number | null;
   tempo_note: string | null;
+  meter: MeterEstimate;
   estimated_key: string | null;
   key_confidence: number | null;
   beats: BeatMarker[];
   bars: BarMarker[];
   sections: [];
   warnings: AnalysisFeatureWarning[];
+};
+
+const assumedMeter: MeterEstimate = {
+  beats_per_bar: 4,
+  beat_unit: 4,
+  source: "assumed",
+  note: "Meter is currently assumed as 4/4. Real meter and downbeat detection have not been implemented yet.",
 };
 
 function buildTempoDerivedBeatGrid({
@@ -80,12 +95,14 @@ function buildTempoDerivedBarGrid({
   beats,
   durationSeconds,
   confidence,
+  meter,
 }: {
   beats: BeatMarker[];
   durationSeconds: number | null | undefined;
   confidence: number | null;
+  meter: MeterEstimate;
 }): BarMarker[] {
-  const beatsPerBar = 4;
+  const beatsPerBar = meter.beats_per_bar;
 
   if (
     beats.length < beatsPerBar ||
@@ -134,6 +151,8 @@ export function buildAnalysisFeatures({
   tempoEstimate: TempoEstimate;
   durationSeconds: number | null | undefined;
 }): AnalysisFeatures {
+  const meter = assumedMeter;
+
   const beats = buildTempoDerivedBeatGrid({
     tempoBpm: tempoEstimate.tempo_bpm,
     durationSeconds,
@@ -144,6 +163,7 @@ export function buildAnalysisFeatures({
     beats,
     durationSeconds,
     confidence: tempoEstimate.tempo_confidence,
+    meter,
   });
 
   const beatWarnings: AnalysisFeatureWarning[] =
@@ -171,7 +191,7 @@ export function buildAnalysisFeatures({
           {
             code: "BAR_GRID_DERIVED_FROM_BEATS",
             message:
-              "Bar markers are currently generated from a 4-beat grid, not from downbeat detection.",
+              "Bar markers are currently generated from an assumed 4/4 grid, not from downbeat detection.",
             severity: "info",
           },
         ]
@@ -190,6 +210,7 @@ export function buildAnalysisFeatures({
     raw_tempo_bpm: tempoEstimate.raw_tempo_bpm,
     tempo_confidence: tempoEstimate.tempo_confidence,
     tempo_note: tempoEstimate.tempo_note,
+    meter,
     estimated_key: null,
     key_confidence: null,
     beats,
@@ -197,6 +218,12 @@ export function buildAnalysisFeatures({
     sections: [],
     warnings: [
       ...tempoEstimate.warnings,
+      {
+        code: "METER_ASSUMED",
+        message:
+          "Meter is currently assumed as 4/4. Real meter and downbeat detection have not been implemented yet.",
+        severity: "info",
+      },
       ...beatWarnings,
       ...barWarnings,
       {

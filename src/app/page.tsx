@@ -35,12 +35,20 @@ type BarMarker = {
   confidence: number | null;
 };
 
+type MeterEstimate = {
+  beats_per_bar: number;
+  beat_unit: number;
+  source: "assumed";
+  note: string;
+};
+
 type AnalysisFeatures = {
   version: "0.1";
   tempo_bpm: number | null;
   raw_tempo_bpm: number | null;
   tempo_confidence: number | null;
   tempo_note: string | null;
+  meter: MeterEstimate;
   estimated_key: string | null;
   key_confidence: number | null;
   beats: BeatMarker[];
@@ -155,6 +163,14 @@ function formatBitrate(bitrateBps: number | null | undefined) {
   return `${Math.round(bitrateBps / 1000).toLocaleString()} kbps`;
 }
 
+function formatMeter(meter: MeterEstimate | null | undefined) {
+  if (!meter) {
+    return "Not implemented";
+  }
+
+  return `${meter.beats_per_bar}/${meter.beat_unit} assumed`;
+}
+
 export default function Home() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -232,6 +248,15 @@ export default function Home() {
       warning.code.startsWith("TEMPO"),
     )?.message ??
     "No tempo warning";
+
+  const meter = formatMeter(analysisFeatures?.meter);
+
+  const meterStatus =
+    analysisFeatures?.meter?.note ??
+    analysisFeatures?.warnings?.find((warning) =>
+      warning.code.startsWith("METER"),
+    )?.message ??
+    "No meter note";
 
   const estimatedKey = analysisFeatures?.estimated_key ?? "Not implemented";
 
@@ -585,6 +610,8 @@ export default function Home() {
                         ["Raw tempo", rawTempo],
                         ["Tempo evidence", tempoEvidence],
                         ["Tempo status", tempoStatus],
+                        ["Meter", meter],
+                        ["Meter status", meterStatus],
                         ["Estimated key", estimatedKey],
                         ["Beats", beatCount],
                         ["Bars", barCount],
